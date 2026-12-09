@@ -1,0 +1,239 @@
+import {
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  type BufferGeometry,
+  type Camera,
+  type Material,
+  type Object3D,
+  type Scene,
+  type Texture,
+  type WebGLRenderer,
+} from 'three';
+import type { AssetLoader } from '../core/AssetLoader';
+import type { GameSystem } from '../core/GameSystem';
+import { CityMaterials } from './cityMaterials';
+import { MAP_FORMAT_VERSION, type ChunkInfo, type MapManifest } from './mapFormat';
+import { TerrainHeightfield } from './TerrainHeightfield';
+import { buildTerrainGeometry } from './terrainMesh';
+
+export const STREAMING = {
+  /** Chunks whose centre is closer than this (horizontal metres) are loaded. */
+  loadRadius: 700,
+  /** Loaded chunks further away than this are released. Larger than loadRadius to avoid thrashing. */
+  unloadRadius: 850,
+  maxConcurrentLoads: 4,
+  /** How often the wanted set of chunks is re-evaluated, in seconds. */
+  checkInterval: 0.25,
+} as const;
+
+type ChunkState =
+  | { status: 'loading'; cancelled: boolean }
+  | {
+      status: 'loaded';
+      group: Group;
+      geometries: BufferGeometry[];
+      textures: Texture[];
+      materials: Material[];
+    };
+
+export interface StreamProgress {
+  loaded: number;
+  wanted: number;
+}
+
+/**
+ * Streams the city around the camera: for every chunk in range it builds the
+ * terrain mesh from the heightfield, applies the chunk's aerial photo and
+ * loads the buildings/roads/water glTF with shared city materials.
+ */
+export class CityStreamer implements GameSystem {
+  readonly name = 'city-streamer';
+
+  manifest: MapManifest | undefined;
+  terrain: TerrainHeightfield | undefined;
+
+  private readonly root = new Group();
+  private readonly materials: CityMaterials;
+  private readonly states = new Map<string, ChunkState>();
+  private activeLoads = 0;
+  private sinceCheck = Infinity;
+  private readonly progressListeners = new Set<(progress: StreamProgress) => void>();
+
+  constructor(
+    private readonly scene: Scene,
+    renderer: WebGLRenderer,
+    private readonly camera: Camera,
+    private readonly assets: AssetLoader,
+    private readonly baseUrl = '/assets/map/',
+  ) {
+    this.root.name = 'City';
+    this.scene.add(this.root);
+    this.materials = new CityMaterials(renderer);
+  }
+
+  /** Load the manifest and terrain. Must finish before chunks can stream. */
+  async init(): Promise<MapManifest> {
+    const response = await fetch(`${this.baseUrl}manifest.json`);
+    if (!response.ok) throw new Error(`Map manifest not found (HTTP ${response.status})`);
+    const manifest = (await response.json()) as MapManifest;
+    if (manifest.version !== MAP_FORMAT_VERSION) {
+      throw new Error(`Map format ${manifest.version} is not supported (expected ${MAP_FORMAT_VERSION})`);
+    }
+    this.terrain = await TerrainHeightfield.load(`${this.baseUrl}${manifest.terrain.file}`, manifest.terrain);
+    this.manifest = manifest;
+    this.sinceCheck = Infinity;
+    return manifest;
+  }
+
+  /** Ground height at a world position, or undefined outside the map. */
+  groundHeightAt(x: number, z: number): number | undefined {
+    if (!this.terrain?.contains(x, -z)) return undefined;
+    return this.terrain.heightAtWorld(x, z);
+  }
+
+  get loadedCount(): number {
+    let count = 0;
+    for (const state of this.states.values()) if (state.status === 'loaded') count++;
+    return count;
+  }
+
+  onProgress(listener: (progress: StreamProgress) => void): () => void {
+    this.progressListeners.add(listener);
+    return () => this.progressListeners.delete(listener);
+  }
+
+  update(dt: number): void {
+    if (!this.manifest) return;
+    this.sinceCheck += dt;
+    if (this.sinceCheck < STREAMING.checkInterval) return;
+    this.sinceCheck = 0;
+    this.refresh(this.manifest);
+  }
+
+  dispose(): void {
+    for (const [id, state] of this.states) {
+      if (state.status === 'loading') state.cancelled = true;
+      else this.release(id);
+    }
+    this.states.clear();
+    this.scene.remove(this.root);
+    this.materials.dispose();
+    this.progressListeners.clear();
+  }
+
+  private refresh(manifest: MapManifest): void {
+    const east = this.camera.position.x;
+    const north = -this.camera.position.z;
+    const half = manifest.chunkSize / 2;
+    const distanceTo = (chunk: ChunkInfo) =>
+      Math.hypot(chunk.i * manifest.chunkSize + half - east, chunk.j * manifest.chunkSize + half - north);
+
+    const wanted: { chunk: ChunkInfo; distance: number }[] = [];
+    for (const chunk of manifest.chunks) {
+      const distance = distanceTo(chunk);
+      const state = this.states.get(chunk.id);
+      if (distance <= STREAMING.loadRadius) {
+        wanted.push({ chunk, distance });
+      } else if (distance > STREAMING.unloadRadius && state) {
+        if (state.status === 'loading') state.cancelled = true;
+        else this.release(chunk.id);
+        this.states.delete(chunk.id);
+      }
+    }
+
+    wanted.sort((a, b) => a.distance - b.distance);
+    for (const { chunk } of wanted) {
+      if (this.activeLoads >= STREAMING.maxConcurrentLoads) break;
+      const state = this.states.get(chunk.id);
+      if (state?.status === 'loading' && state.cancelled) state.cancelled = false;
+      if (state) continue;
+      void this.load(manifest, chunk);
+    }
+
+    const loaded = wanted.filter(({ chunk }) => this.states.get(chunk.id)?.status === 'loaded').length;
+    for (const listener of this.progressListeners) listener({ loaded, wanted: wanted.length });
+  }
+
+  private async load(manifest: MapManifest, chunk: ChunkInfo): Promise<void> {
+    const terrain = this.terrain;
+    if (!terrain) return;
+    const loading: ChunkState = { status: 'loading', cancelled: false };
+    this.states.set(chunk.id, loading);
+    this.activeLoads++;
+
+    const geometries: BufferGeometry[] = [];
+    const textures: Texture[] = [];
+    const materials: Material[] = [];
+    const group = new Group();
+    group.name = `chunk ${chunk.id}`;
+
+    try {
+      const [ortho, gltf] = await Promise.all([
+        this.assets.loadColorTexture(`${this.baseUrl}${chunk.ortho}`),
+        chunk.mesh
+          ? this.assets.loadGLTFUncached(`${this.baseUrl}${chunk.mesh}`)
+          : Promise.resolve(undefined),
+      ]);
+
+      ortho.anisotropy = 8;
+      textures.push(ortho);
+      const groundGeometry = buildTerrainGeometry(terrain, chunk.i, chunk.j, manifest.chunkSize);
+      const groundMaterial = new MeshStandardMaterial({ map: ortho, roughness: 0.95, metalness: 0 });
+      geometries.push(groundGeometry);
+      materials.push(groundMaterial);
+      const ground = new Mesh(groundGeometry, groundMaterial);
+      ground.name = 'terrain';
+      ground.receiveShadow = true;
+      group.add(ground);
+
+      if (gltf) {
+        gltf.scene.traverse((object: Object3D) => {
+          if (!(object instanceof Mesh)) return;
+          const mesh = object as Mesh<BufferGeometry, Material>;
+          geometries.push(mesh.geometry);
+          const original = mesh.material;
+          const replacement = this.materials.get(original.name);
+          if (replacement) {
+            original.dispose();
+            mesh.material = replacement;
+          } else {
+            materials.push(original);
+          }
+          const isBuilding = original.name === 'wall' || original.name === 'roof';
+          mesh.castShadow = isBuilding;
+          mesh.receiveShadow = true;
+        });
+        group.add(gltf.scene);
+      }
+    } catch (error) {
+      console.warn(`Chunk ${chunk.id} failed to load`, error);
+      for (const geometry of geometries) geometry.dispose();
+      for (const texture of textures) texture.dispose();
+      this.states.delete(chunk.id);
+      this.activeLoads--;
+      return;
+    }
+
+    this.activeLoads--;
+    if (loading.cancelled || this.states.get(chunk.id) !== loading) {
+      for (const geometry of geometries) geometry.dispose();
+      for (const texture of textures) texture.dispose();
+      for (const material of materials) material.dispose();
+      return;
+    }
+
+    this.root.add(group);
+    this.states.set(chunk.id, { status: 'loaded', group, geometries, textures, materials });
+    this.sinceCheck = Infinity; // start the next loads right away
+  }
+
+  private release(id: string): void {
+    const state = this.states.get(id);
+    if (state?.status !== 'loaded') return;
+    this.root.remove(state.group);
+    for (const geometry of state.geometries) geometry.dispose();
+    for (const texture of state.textures) texture.dispose();
+    for (const material of state.materials) material.dispose();
+  }
+}
