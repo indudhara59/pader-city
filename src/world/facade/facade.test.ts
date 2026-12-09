@@ -134,6 +134,14 @@ describe('layoutWall', () => {
     expect(rows.size).toBe(5); // ground floor + 4 upper floors of 3.2 m below 16.5 m
   });
 
+  it('glazes glass facades bay by bay with shops below', () => {
+    const glass = building({ style: 'modern', material: 'glass', shop: true });
+    const { openings } = layoutWall(glass, southWall(), 0);
+    const panes = openings.filter((o) => o.kind === 'curtain');
+    expect(panes.length).toBeGreaterThanOrEqual(2 * 3);
+    expect(openings.some((o) => o.kind === 'shop')).toBe(true);
+  });
+
   it('is deterministic', () => {
     expect(layoutWall(building(), southWall(), 0)).toEqual(layoutWall(building(), southWall(), 0));
   });

@@ -262,14 +262,14 @@ function drawConcrete(): HTMLCanvasElement {
   return element;
 }
 
-/** Opaque curtain-wall panels between glass bands, 1.5 × 1 m tile. */
+/** Opaque curtain-wall panels between the glass: smooth with a faint joint (1.5 × 1 m tile). */
 function drawSpandrel(): HTMLCanvasElement {
   const [element, ctx] = canvas(128);
-  ctx.fillStyle = grey(120);
+  ctx.fillStyle = grey(150);
   ctx.fillRect(0, 0, 128, 128);
-  ctx.fillStyle = grey(60);
-  ctx.fillRect(0, 0, 4, 128);
-  ctx.fillRect(0, 0, 128, 3);
+  noise(ctx, 128, 128, 600, 0.05, 71);
+  ctx.fillStyle = grey(120);
+  ctx.fillRect(0, 0, 128, 1);
   return element;
 }
 

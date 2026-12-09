@@ -357,23 +357,6 @@ export function layoutWall(building: FacadeBuilding, wall: FacadeWall, index: nu
         groundOpenings.push(door);
       }
     }
-  } else if (building.material === 'glass' && building.style === 'modern') {
-    // Curtain wall: one glazed band per storey with mullions every ~1.5 m.
-    for (const { v, height } of floors) {
-      const band: Opening = {
-        kind: 'curtain',
-        s0: left,
-        s1: right,
-        v0: v + 0.75,
-        v1: v + height - 0.2,
-        depth: 0.08,
-        arch: 0,
-        mullions: Math.max(0, Math.round(usable / 1.5) - 1),
-        transom: 0,
-        seed: random(),
-      };
-      add(band);
-    }
   } else if (building.style === 'industrial') {
     const top = wallTop - 0.8;
     for (const centre of centres) {
@@ -410,8 +393,10 @@ export function layoutWall(building: FacadeBuilding, wall: FacadeWall, index: nu
       }
     }
   } else {
-    // Houses, old town, modern and civic buildings: storeys × bays.
+    // Houses, old town, modern and civic buildings: storeys × bays. Glass
+    // facades use nearly full-width panes per bay (a curtain wall split at the bays).
     const shopFront = building.shop && wall.street;
+    const curtain = building.material === 'glass';
     floors.forEach(({ v, height }) => {
       // Entrances only on the storey at street level.
       const streetLevel = v === ground;
@@ -442,19 +427,26 @@ export function layoutWall(building: FacadeBuilding, wall: FacadeWall, index: nu
             return;
           }
         }
-        const v0 = v + rules.sill;
-        const v1 = Math.min(v0 + windowHeight, v + height - 0.35);
+        const v0 = v + (curtain ? 0.7 : rules.sill);
+        const v1 = curtain ? v + height - 0.2 : Math.min(v0 + windowHeight, v + height - 0.35);
         if (v1 - v0 < 0.6) return;
+        const width = curtain ? spacing - 0.22 : windowWidth;
         const window: Opening = {
-          kind: 'window',
-          s0: centre - windowWidth / 2,
-          s1: centre + windowWidth / 2,
+          kind: curtain ? 'curtain' : 'window',
+          s0: centre - width / 2,
+          s1: centre + width / 2,
           v0,
           v1,
-          depth: rules.depth,
+          depth: curtain ? 0.08 : rules.depth,
           arch: 0,
-          mullions: windowWidth > 1.5 ? Math.round(windowWidth / 1.1) - 1 : windowWidth > 0.8 ? 1 : 0,
-          transom: v1 - v0 > 1.3 ? 0.72 : 0,
+          mullions: curtain
+            ? Math.max(0, Math.round(width / 1.4) - 1)
+            : width > 1.5
+              ? Math.round(width / 1.1) - 1
+              : width > 0.8
+                ? 1
+                : 0,
+          transom: curtain ? 0 : v1 - v0 > 1.3 ? 0.72 : 0,
           seed: random(),
         };
         if (!add(window)) return;
