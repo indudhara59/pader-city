@@ -32,12 +32,14 @@ export interface Settings {
   volume: number;
   mouseSensitivity: number;
   quality: 'high' | 'low';
+  /** Glow around lights at night (high quality only). */
+  glow: boolean;
 }
 
 const PROGRESS_KEY = 'pader-city.progress.v1';
 const SETTINGS_KEY = 'pader-city.settings.v1';
 
-export const DEFAULT_SETTINGS: Settings = { volume: 0.8, mouseSensitivity: 1, quality: 'high' };
+export const DEFAULT_SETTINGS: Settings = { volume: 0.8, mouseSensitivity: 1, quality: 'high', glow: true };
 
 export function loadProgress(): Progress {
   return read<Progress>(PROGRESS_KEY, { money: 0, completed: {}, best: {} });
@@ -45,6 +47,13 @@ export function loadProgress(): Progress {
 
 export function saveProgress(progress: Progress): void {
   write(PROGRESS_KEY, progress);
+}
+
+/** Forget money, passed missions and best times. */
+export function clearProgress(): Progress {
+  const fresh: Progress = { money: 0, completed: {}, best: {} };
+  saveProgress(fresh);
+  return fresh;
 }
 
 export function loadSettings(): Settings {

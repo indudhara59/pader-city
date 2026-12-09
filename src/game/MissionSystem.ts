@@ -8,7 +8,7 @@ import {
   type MissionDef,
   type Point,
 } from './missions';
-import { loadProgress, saveProgress, type Progress } from './storage';
+import { clearProgress, loadProgress, saveProgress, type Progress } from './storage';
 import { WorldMarker } from './WorldMarker';
 import type { Scene } from 'three';
 
@@ -78,6 +78,15 @@ export class MissionSystem implements GameSystem {
     } else {
       this.hud.setPrompt(undefined);
     }
+  }
+
+  /** Start over: no money, no missions passed. */
+  resetProgress(): void {
+    const fresh = clearProgress();
+    this.progress.money = fresh.money;
+    this.progress.completed = fresh.completed;
+    this.progress.best = fresh.best;
+    this.hud.setMoney(0);
   }
 
   /** Give up the current mission (from the pause menu). */
