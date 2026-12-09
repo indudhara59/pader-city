@@ -38,7 +38,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: tools/data/raw
-          key: map-raw-${{ hashFiles('tools/map/config.ts', 'tools/map/fetch.ts') }}
+          key: map-raw-${{ hashFiles('tools/map/config.ts', 'tools/map/fetch.ts', 'tools/map/lib/osm.ts') }}
 
       - name: Download source data
         run: npm run map:fetch
