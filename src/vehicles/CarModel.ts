@@ -92,8 +92,8 @@ interface SharedParts {
     trim: Material;
     tyre: Material;
     rim: Material;
-    headlight: Material;
-    taillight: Material;
+    headlight: MeshStandardMaterial;
+    taillight: MeshStandardMaterial;
     plate: Material;
   };
 }
@@ -218,6 +218,13 @@ function paint(color: number): MeshPhysicalMaterial {
     paints.set(color, material);
   }
   return material;
+}
+
+/** Brighter head- and tail-lights at night (0 = day, 1 = night). Affects all cars. */
+export function setCarLightLevel(night: number): void {
+  const m = getShared().materials;
+  m.headlight.emissiveIntensity = 0.6 + night * 3;
+  m.taillight.emissiveIntensity = 0.5 + night * 2;
 }
 
 /** Typical German car colours: silver, black, white, grey, dark blue, red. */
