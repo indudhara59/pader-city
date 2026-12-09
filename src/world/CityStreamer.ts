@@ -93,6 +93,14 @@ export class CityStreamer implements GameSystem {
     return manifest;
   }
 
+  /**
+   * Show or hide the city's own meshes (terrain, LoD2 buildings, roads).
+   * Colliders are built from the loaded chunks and keep working while hidden.
+   */
+  setVisualsVisible(visible: boolean): void {
+    this.root.visible = visible;
+  }
+
   /** Apply time of day and weather to the city's materials. */
   setConditions(night: number, wetness: number): void {
     this.materials.setConditions(night, wetness);
