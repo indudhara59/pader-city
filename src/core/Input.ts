@@ -5,6 +5,8 @@
  * works the same on QWERTZ, AZERTY and QWERTY layouts.
  */
 export class Input {
+  /** Multiplier on mouse movement (the "mouse sensitivity" setting). */
+  sensitivity = 1;
   private readonly held = new Set<string>();
   private readonly pressed = new Set<string>();
   private mouseDeltaX = 0;
@@ -33,7 +35,7 @@ export class Input {
 
   /** Mouse movement since the last call (only while the pointer is locked). */
   consumeMouseDelta(): { x: number; y: number } {
-    const delta = { x: this.mouseDeltaX, y: this.mouseDeltaY };
+    const delta = { x: this.mouseDeltaX * this.sensitivity, y: this.mouseDeltaY * this.sensitivity };
     this.mouseDeltaX = 0;
     this.mouseDeltaY = 0;
     return delta;

@@ -17,6 +17,9 @@ export class Game {
   readonly input: Input;
   readonly assets = new AssetLoader();
 
+  /** While paused (menu open) the world stands still but keeps rendering. */
+  paused = false;
+
   private readonly systems: GameSystem[] = [];
   private readonly loop: GameLoop;
 
@@ -34,10 +37,13 @@ export class Game {
 
     this.loop = new GameLoop(CONFIG.loop.fixedStep, CONFIG.loop.maxSubSteps, {
       fixedUpdate: (dt) => {
+        if (this.paused) return;
         for (const system of this.systems) system.fixedUpdate?.(dt);
       },
       update: (dt, alpha) => {
-        for (const system of this.systems) system.update?.(dt, alpha);
+        for (const system of this.systems) {
+          if (!this.paused || system.runWhilePaused) system.update?.(dt, alpha);
+        }
         this.input.endFrame();
       },
       render: () => {
