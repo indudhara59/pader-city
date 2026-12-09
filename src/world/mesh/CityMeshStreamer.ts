@@ -37,8 +37,8 @@ export const MESH_STREAMING = {
   /** A failed tile is tried again after this many seconds. */
   retryDelay: 10,
   quality: {
-    high: { detail: 0.45, maxTextureSize: 1024, memoryBudget: 256 * 2 ** 20 },
-    low: { detail: 0.28, maxTextureSize: 512, memoryBudget: 128 * 2 ** 20 },
+    high: { detail: 0.45, maxTextureSize: 1024, texelsPerPixel: 0.75, memoryBudget: 256 * 2 ** 20 },
+    low: { detail: 0.28, maxTextureSize: 512, texelsPerPixel: 0.5, memoryBudget: 128 * 2 ** 20 },
   },
 } as const;
 
@@ -317,12 +317,18 @@ export class CityMeshStreamer implements GameSystem {
 }
 
 /**
- * Texture size for a tile: about one texel per screen pixel the tile covers
- * when it is loaded (rounded down to a power of two), within [256, max].
- * Distant tiles cover few pixels, so full-size photos would only cost memory.
+ * Texture size for a tile from the screen size it has when it is loaded
+ * (`texelsPerPixel` texels per pixel, rounded down to a power of two), within
+ * [256, max]. Distant tiles cover few pixels, so full-size photos would only cost memory.
  */
-export function textureSizeFor(radius: number, distance: number, focalPixels: number, max: number): number {
-  const screen = (2 * radius * focalPixels) / Math.max(distance, 1);
+export function textureSizeFor(
+  radius: number,
+  distance: number,
+  focalPixels: number,
+  max: number,
+  texelsPerPixel = 1,
+): number {
+  const screen = ((2 * radius * focalPixels) / Math.max(distance, 1)) * texelsPerPixel;
   const size = 2 ** Math.floor(Math.log2(Math.max(1, screen)));
   return Math.min(max, Math.max(256, size));
 }

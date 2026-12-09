@@ -143,5 +143,7 @@ describe('textureSizeFor', () => {
     // Far away tiles never go below 256.
     expect(textureSizeFor(40, 2000, 866, 1024)).toBe(256);
     expect(textureSizeFor(40, 0, 866, 512)).toBe(512);
+    // Half a texel per pixel: one size smaller.
+    expect(textureSizeFor(40, 100, 866, 1024, 0.5)).toBe(256);
   });
 });
