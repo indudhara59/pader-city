@@ -1,0 +1,61 @@
+name: Raw map data snapshot
+
+# Downloads the open source data for the playable area (the same files the
+# map pipeline uses) and publishes them as a compressed archive on the
+# `data/raw-snapshot` branch, so the pipeline can be developed and tested
+# offline against the real Paderborn data. The branch is never merged.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'stage-*/**'
+    paths:
+      - '.github/workflows/raw-data-snapshot.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Restore downloaded source data
+        uses: actions/cache@v4
+        with:
+          path: tools/data/raw
+          key: map-raw-${{ hashFiles('tools/map/config.ts', 'tools/map/fetch.ts', 'tools/map/lib/osm.ts') }}
+
+      - name: Download source data
+        run: npm run map:fetch
+
+      - name: Publish snapshot
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          du -sh tools/data/raw/*
+          mkdir -p /tmp/snapshot
+          tar -C tools/data -cJf /tmp/raw.tar.xz raw
+          ls -la /tmp/raw.tar.xz
+          split -b 90m -d /tmp/raw.tar.xz /tmp/snapshot/raw.tar.xz.part-
+          cd /tmp/snapshot
+          cat > README.md <<'TEXT'
+          Raw source data for the Pader City map pipeline (tools/data/raw), split into parts.
+          Restore with: cat raw.tar.xz.part-* | tar -xJ -C tools/data
+
+          Sources: Geobasis NRW (Datenlizenz Deutschland – Zero – 2.0) and
+          © OpenStreetMap contributors (ODbL).
+          TEXT
+          git init -q -b data/raw-snapshot
+          git add .
+          git -c user.name=indudhara59 -c user.email=indudhara59@gmail.com commit -qm "Raw map data snapshot"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/data/raw-snapshot

@@ -77,7 +77,7 @@ const chunk = (id: string): ChunkGeometry => {
 
 // ---------------------------------------------------------------- OSM
 log('Reading OpenStreetMap data');
-const osm = parseOverpass(JSON.parse(await fs.readFile(path.join(PATHS.raw, 'osm.json'), 'utf8')));
+const osm = parseOverpass(JSON.parse(await fs.readFile(PATHS.osm, 'utf8')));
 const landmarkAreas = osm.areas.filter((area) => isLandmark(area.tags)).flatMap((area) => area.outers);
 log(
   `  ${osm.ways.length} ways, ${osm.areas.length} areas, ${osm.points.length} tagged points, ${landmarkAreas.length} landmark outlines`,

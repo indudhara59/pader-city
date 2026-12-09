@@ -43,6 +43,8 @@ export const ATTRIBUTION = [
 export const PATHS = {
   raw: path.join(ROOT, 'tools/data/raw'),
   output: path.join(ROOT, 'public/assets/map'),
+  /** Versioned so that a changed Overpass query downloads fresh data. */
+  osm: path.join(ROOT, 'tools/data/raw/osm-v2.json'),
 } as const;
 
 /** 1 km source tiles (in km of easting/northing) that intersect the area. */

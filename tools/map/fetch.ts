@@ -91,7 +91,7 @@ async function fetchOrthophotos(): Promise<void> {
 }
 
 async function fetchOpenStreetMap(): Promise<void> {
-  const file = path.join(PATHS.raw, 'osm.json');
+  const file = PATHS.osm;
   const query = overpassQuery(areaLatLonBox());
   let lastError: unknown;
   for (const endpoint of SOURCES.overpass) {

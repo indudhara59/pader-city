@@ -72,8 +72,12 @@ export function overpassQuery([south, west, north, east]: [number, number, numbe
   node["barrier"="bollard"](${bbox});
   way["amenity"~"^(place_of_worship|townhall)$"](${bbox});
   relation["amenity"~"^(place_of_worship|townhall)$"](${bbox});
-  way["building"~"^(cathedral|church|chapel)$"](${bbox});
-  relation["building"~"^(cathedral|church|chapel)$"](${bbox});
+  way["building"](${bbox});
+  relation["building"](${bbox});
+  way["building:part"](${bbox});
+  node["shop"](${bbox});
+  node["amenity"~"^(restaurant|cafe|fast_food|bar|pub|biergarten|ice_cream|bank|pharmacy|cinema|theatre)$"](${bbox});
+  node["office"](${bbox});
 );
 out body;
 >;
