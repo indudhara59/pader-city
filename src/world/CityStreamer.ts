@@ -37,6 +37,11 @@ type ChunkState =
       materials: Material[];
     };
 
+export interface ChunkListener {
+  loaded(chunk: ChunkInfo, group: Group): void;
+  unloaded(chunk: ChunkInfo): void;
+}
+
 export interface StreamProgress {
   loaded: number;
   wanted: number;
@@ -59,6 +64,7 @@ export class CityStreamer implements GameSystem {
   private activeLoads = 0;
   private sinceCheck = Infinity;
   private readonly progressListeners = new Set<(progress: StreamProgress) => void>();
+  private readonly chunkListeners = new Set<ChunkListener>();
 
   constructor(
     private readonly scene: Scene,
@@ -103,6 +109,20 @@ export class CityStreamer implements GameSystem {
     return () => this.progressListeners.delete(listener);
   }
 
+  /** Be told when chunks enter or leave the scene (e.g. to build colliders). */
+  onChunk(listener: ChunkListener): () => void {
+    this.chunkListeners.add(listener);
+    // Tell late subscribers about chunks that are already in the scene.
+    const manifest = this.manifest;
+    if (manifest) {
+      for (const chunk of manifest.chunks) {
+        const state = this.states.get(chunk.id);
+        if (state?.status === 'loaded') listener.loaded(chunk, state.group);
+      }
+    }
+    return () => this.chunkListeners.delete(listener);
+  }
+
   update(dt: number): void {
     if (!this.manifest) return;
     this.sinceCheck += dt;
@@ -120,6 +140,7 @@ export class CityStreamer implements GameSystem {
     this.scene.remove(this.root);
     this.materials.dispose();
     this.progressListeners.clear();
+    this.chunkListeners.clear();
   }
 
   private refresh(manifest: MapManifest): void {
@@ -137,7 +158,10 @@ export class CityStreamer implements GameSystem {
         wanted.push({ chunk, distance });
       } else if (distance > STREAMING.unloadRadius && state) {
         if (state.status === 'loading') state.cancelled = true;
-        else this.release(chunk.id);
+        else {
+          this.release(chunk.id);
+          for (const listener of this.chunkListeners) listener.unloaded(chunk);
+        }
         this.states.delete(chunk.id);
       }
     }
@@ -179,7 +203,13 @@ export class CityStreamer implements GameSystem {
       ortho.anisotropy = 8;
       textures.push(ortho);
       const groundGeometry = buildTerrainGeometry(terrain, chunk.i, chunk.j, manifest.chunkSize);
-      const groundMaterial = new MeshStandardMaterial({ map: ortho, roughness: 0.95, metalness: 0 });
+      // Aerial photos are brighter than sunlit materials; tone them down slightly.
+      const groundMaterial = new MeshStandardMaterial({
+        map: ortho,
+        color: 0xd6d6d6,
+        roughness: 0.95,
+        metalness: 0,
+      });
       geometries.push(groundGeometry);
       materials.push(groundMaterial);
       const ground = new Mesh(groundGeometry, groundMaterial);
@@ -224,7 +254,9 @@ export class CityStreamer implements GameSystem {
     }
 
     this.root.add(group);
+    group.updateMatrixWorld(true);
     this.states.set(chunk.id, { status: 'loaded', group, geometries, textures, materials });
+    for (const listener of this.chunkListeners) listener.loaded(chunk, group);
     this.sinceCheck = Infinity; // start the next loads right away
   }
 
