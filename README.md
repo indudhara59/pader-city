@@ -6,9 +6,9 @@ Walk, drive and explore a recreation of the real city centre — the Dom, the Ra
 Westernstraße, the Pader springs, the Hauptbahnhof and the university campus — built
 from open geodata.
 
-> Status: **Stage 1 — real Paderborn.** About 2.5 × 2 km of the city centre is in the
-> game: real terrain, 9,000+ buildings, roads, pavements, squares and water, explored
-> with a free camera. The playable character arrives in Stage 2.
+> Status: **Stage 2 — on foot.** About 2.5 × 2 km of the city centre is in the game:
+> real terrain, 9,000+ buildings, roads, pavements, squares and water. You explore it as
+> a third-person character with walking, running, sprinting, jumping and solid buildings.
 
 ## Play locally
 
@@ -21,28 +21,42 @@ npm run dev
 
 Open the printed URL (usually http://localhost:5173) and click to play.
 
-### Controls (free camera)
+### Controls
 
-| Input       | Action                   |
-| ----------- | ------------------------ |
-| Mouse       | Look around              |
-| W A S D     | Move                     |
-| Space / C   | Up / down                |
-| Shift       | Move faster              |
-| Mouse wheel | Change movement speed    |
-| F3          | Toggle performance stats |
-| Esc         | Pause                    |
+| Input       | Action                                                      |
+| ----------- | ----------------------------------------------------------- |
+| W A S D     | Move (relative to the camera)                               |
+| Mouse       | Look around                                                 |
+| Shift       | Sprint                                                      |
+| Space       | Jump                                                        |
+| C           | Toggle walking / running                                    |
+| Mouse wheel | Camera distance                                             |
+| F2          | Developer free camera; press again to drop the player there |
+| F3          | Toggle performance stats                                    |
+| Esc         | Pause                                                       |
+
+In the free camera, Space / C move up and down, Shift is faster and the wheel changes
+speed.
+
+URL options (positions in metres from the cathedral; heading 0 = north, 90 = east):
+
+- `?spawn=east,north,heading` — player start, e.g. `?spawn=900,-1150,150` at the university
+- `?cam=east,north,height,heading,pitch` — start in the free camera at a viewpoint,
+  e.g. `?cam=900,-1150,60,150,-20`
 
 ## Scripts
 
-| Command             | Description                                   |
-| ------------------- | --------------------------------------------- |
-| `npm run dev`       | Start the dev server with hot reload          |
-| `npm run build`     | Type-check and build for production (`dist/`) |
-| `npm run preview`   | Serve the production build locally            |
-| `npm run lint`      | Run ESLint                                    |
-| `npm run typecheck` | Run the TypeScript compiler only              |
-| `npm run format`    | Format all files with Prettier                |
+| Command                    | Description                                   |
+| -------------------------- | --------------------------------------------- |
+| `npm run dev`              | Start the dev server with hot reload          |
+| `npm run build`            | Type-check and build for production (`dist/`) |
+| `npm run preview`          | Serve the production build locally            |
+| `npm run lint`             | Run ESLint                                    |
+| `npm run typecheck`        | Run the TypeScript compiler only              |
+| `npm run format`           | Format all files with Prettier                |
+| `npm test`                 | Run unit tests                                |
+| `npm run map`              | Download open data and rebuild the map        |
+| `npm run assets:character` | Rebuild the player character model            |
 
 ## Tech stack
 
@@ -50,7 +64,7 @@ All tools are free and open source.
 
 - **[three.js](https://threejs.org)** — WebGL 2 rendering
 - **TypeScript** + **[Vite](https://vite.dev)** — language and build tool
-- **Rapier** — physics for the character and vehicles (from Stage 2)
+- **[Rapier](https://rapier.rs)** — physics (WebAssembly)
 - **Open geodata NRW** — 3D building models (LoD2), terrain model and aerial imagery
 - **OpenStreetMap** — roads, footpaths and traffic signals
 - **Blender** and **Mixamo** — character models and animations
@@ -108,13 +122,29 @@ In the game, `CityStreamer` loads the chunks within 700 m of the camera, builds 
 ground from the height grid, and replaces the placeholder materials with procedural
 facade, roof, asphalt, paving and water materials.
 
+## Player
+
+- `PlayerController` moves a capsule with Rapier's kinematic character controller
+  (slopes up to 45°, 35 cm steps, snapping to the ground) at the fixed 60 Hz rate; the
+  model is interpolated between physics steps for smooth rendering at any refresh rate.
+- `PlayerCharacter` blends the idle, walk and run animations by speed and matches their
+  playback rate to the ground speed so the feet do not slide.
+- `FollowCamera` orbits over the shoulder and pulls in when a wall is behind the player.
+- `CityColliders` turns the buildings within ~300 m of the player into triangle-mesh
+  colliders, one chunk per frame, and removes them again as the player moves on.
+
+The character model is prepared by `npm run assets:character` (see
+`tools/assets/character.ts`), which downloads it, keeps the Idle / Walk / Run clips and
+compresses it to `public/assets/characters/player.glb`. To use your own character, export
+it from [Mixamo](https://www.mixamo.com) with those three clips and point the script at it.
+
 ## Roadmap
 
 | Stage | Branch                | Goal                                                      | Status  |
 | ----- | --------------------- | --------------------------------------------------------- | ------- |
 | 0     | `stage-0/setup`       | Project setup, engine core, test world, CI, Vercel config | ✅ Done |
-| 1     | `stage-1/world`       | Real Paderborn terrain, buildings and roads               | Planned |
-| 2     | `stage-2/player`      | Third-person character with animations and follow camera  | Planned |
+| 1     | `stage-1/world`       | Real Paderborn terrain, buildings and roads               | ✅ Done |
+| 2     | `stage-2/player`      | Third-person character with animations and follow camera  | ✅ Done |
 | 3     | `stage-3/vehicles`    | Drivable car, entering/exiting, driving physics           | Planned |
 | 4     | `stage-4/traffic-npc` | Traffic on the real road network, pedestrians             | Planned |
 | 5     | `stage-5/atmosphere`  | Day/night cycle, weather, city sounds, landmark detail    | Planned |
@@ -135,6 +165,12 @@ Map data:
 
 - © OpenStreetMap contributors, available under the Open Database License (ODbL)
 - Geobasis NRW, available under the Data licence Germany – Zero – Version 2.0
+
+## Credits
+
+- Player character: "Soldier" from the
+  [three.js examples](https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf),
+  rigged and animated with Mixamo.
 
 ## License
 
