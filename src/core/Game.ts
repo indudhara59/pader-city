@@ -1,0 +1,82 @@
+import { PerspectiveCamera, Scene, type WebGLRenderer } from 'three';
+import { CONFIG } from '../config';
+import { AssetLoader } from './AssetLoader';
+import { createRenderer } from './createRenderer';
+import { GameLoop } from './GameLoop';
+import type { GameSystem } from './GameSystem';
+import { Input } from './Input';
+
+/**
+ * Owns the renderer, scene, main camera and the list of systems, and drives
+ * them through the fixed-timestep loop.
+ */
+export class Game {
+  readonly renderer: WebGLRenderer;
+  readonly scene = new Scene();
+  readonly camera: PerspectiveCamera;
+  readonly input: Input;
+  readonly assets = new AssetLoader();
+
+  private readonly systems: GameSystem[] = [];
+  private readonly loop: GameLoop;
+
+  constructor(readonly canvas: HTMLCanvasElement) {
+    this.renderer = createRenderer(canvas);
+
+    this.camera = new PerspectiveCamera(
+      CONFIG.camera.fov,
+      window.innerWidth / window.innerHeight,
+      CONFIG.camera.near,
+      CONFIG.camera.far,
+    );
+
+    this.input = new Input(canvas);
+
+    this.loop = new GameLoop(CONFIG.loop.fixedStep, CONFIG.loop.maxSubSteps, {
+      fixedUpdate: (dt) => {
+        for (const system of this.systems) system.fixedUpdate?.(dt);
+      },
+      update: (dt) => {
+        for (const system of this.systems) system.update?.(dt);
+        this.input.endFrame();
+      },
+      render: () => {
+        this.renderer.render(this.scene, this.camera);
+      },
+    });
+
+    window.addEventListener('resize', this.onResize);
+  }
+
+  addSystem<T extends GameSystem>(system: T): T {
+    this.systems.push(system);
+    return system;
+  }
+
+  start(): void {
+    this.loop.start();
+  }
+
+  stop(): void {
+    this.loop.stop();
+  }
+
+  dispose(): void {
+    this.stop();
+    window.removeEventListener('resize', this.onResize);
+    for (const system of [...this.systems].reverse()) system.dispose?.();
+    this.systems.length = 0;
+    this.input.dispose();
+    this.assets.dispose();
+    this.renderer.dispose();
+  }
+
+  private readonly onResize = (): void => {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.render.maxPixelRatio));
+    this.renderer.setSize(width, height, false);
+  };
+}

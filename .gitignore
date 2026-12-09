@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Raw map data downloaded by tools/ (large; regenerated on demand)
+tools/data/raw/
+tools/data/cache/
+
+# Logs
+npm-debug.log*
+*.log
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Deployment
+.vercel
