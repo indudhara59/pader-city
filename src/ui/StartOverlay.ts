@@ -26,12 +26,14 @@ export class StartOverlay {
           <dt>Shift</dt><dd>Sprint</dd>
           <dt>Space</dt><dd>Jump</dd>
           <dt>C</dt><dd>Walk / run</dd>
+          <dt>F</dt><dd>Get in / out of a car</dd>
+          <dt>W A S D</dt><dd>Drive (Space: handbrake, R: reset)</dd>
           <dt>Wheel</dt><dd>Camera distance</dd>
           <dt>F2</dt><dd>Free camera (Space / C up, down)</dd>
           <dt>F3</dt><dd>Toggle stats</dd>
           <dt>Esc</dt><dd>Pause</dd>
         </dl>
-        <p class="build-note">Stage 2 · on foot</p>
+        <p class="build-note">Stage 3 · on foot and by car</p>
       </div>`;
     parent.appendChild(this.element);
 

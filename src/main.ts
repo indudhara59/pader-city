@@ -10,10 +10,16 @@ import { PlayerCharacter } from './player/PlayerCharacter';
 import { PlayerController } from './player/PlayerController';
 import { PLAYER } from './player/playerConfig';
 import { DebugOverlay } from './ui/DebugOverlay';
+import { Hud } from './ui/Hud';
 import { StartOverlay } from './ui/StartOverlay';
+import { CAR_COLOURS } from './vehicles/CarModel';
+import { ChaseCamera } from './vehicles/ChaseCamera';
+import { findParkingSpots } from './vehicles/parkedCars';
+import { CAR } from './vehicles/vehicleConfig';
+import { VehicleSystem } from './vehicles/VehicleSystem';
 import { CityStreamer } from './world/CityStreamer';
 import { Environment } from './world/Environment';
-import type { MapManifest } from './world/mapFormat';
+import type { MapManifest, RoadNetwork } from './world/mapFormat';
 
 /** Where the player starts: the paved square south of the cathedral (local east/north metres, heading in degrees). */
 const SPAWN = { east: 8, north: -42, heading: 0 };
@@ -65,10 +71,14 @@ const nextFrame = () =>
     });
   });
 
-/** F2 switches between playing and the developer free camera. */
+/** Number of cars parked around the start and how far out they are placed. */
+const PARKED_CARS = { count: 14, radius: 260, spacing: 14, minDistance: 6 };
+
+/** F2 switches between playing and the developer free camera (not while driving). */
 class ModeSwitch implements GameSystem {
   readonly name = 'mode-switch';
   flying = false;
+  vehicles: VehicleSystem | undefined;
 
   constructor(
     private readonly game: Game,
@@ -78,7 +88,7 @@ class ModeSwitch implements GameSystem {
   ) {}
 
   update(): void {
-    if (this.game.input.wasPressed('F2')) this.setFlying(!this.flying);
+    if (this.game.input.wasPressed('F2') && !this.vehicles?.driving) this.setFlying(!this.flying);
   }
 
   setFlying(flying: boolean): void {
@@ -86,6 +96,7 @@ class ModeSwitch implements GameSystem {
     this.player.active = !flying;
     this.follow.active = !flying;
     this.fly.enabled = flying;
+    if (this.vehicles) this.vehicles.enabled = !flying;
     if (flying) {
       this.fly.syncFromCamera();
     } else {
@@ -104,7 +115,13 @@ async function startPlaying(
   manifest: MapManifest,
   fly: FreeFlyCamera,
   overlay: StartOverlay,
-): Promise<{ colliders: CityColliders; player: PlayerController; modes: ModeSwitch }> {
+): Promise<{
+  colliders: CityColliders;
+  player: PlayerController;
+  modes: ModeSwitch;
+  physics: PhysicsWorld;
+  follow: FollowCamera;
+}> {
   const terrain = city.terrain;
   if (!terrain) throw new Error('Terrain is not loaded');
   const groundAt = (x: number, z: number) => city.groundHeightAt(x, z);
@@ -154,7 +171,50 @@ async function startPlaying(
     { before: 'environment' },
   );
   const modes = game.addSystem(new ModeSwitch(game, player, follow, fly), { before: fly.name });
-  return { colliders, player, modes };
+  return { colliders, player, modes, physics, follow };
+}
+
+/** Cars: driving, chase camera, HUD, and parked cars on real streets around the start. */
+async function addVehicles(
+  game: Game,
+  city: CityStreamer,
+  manifest: MapManifest,
+  parts: { player: PlayerController; follow: FollowCamera; physics: PhysicsWorld; modes: ModeSwitch },
+  hud: Hud,
+): Promise<VehicleSystem> {
+  const groundAt = (x: number, z: number) => city.groundHeightAt(x, z);
+  const chase = new ChaseCamera(game.camera, game.input, parts.physics, groundAt);
+  const vehicles = new VehicleSystem(
+    parts.physics,
+    game.scene,
+    game.input,
+    parts.player,
+    parts.follow,
+    chase,
+    hud,
+    groundAt,
+  );
+  // Car input before the physics step, car rendering before the cameras.
+  game.addSystem(vehicles, { before: 'follow-camera' });
+  game.addSystem(chase, { before: 'physics' });
+  parts.modes.vehicles = vehicles;
+
+  const response = await fetch(`/assets/map/${manifest.roads}`);
+  if (!response.ok) throw new Error(`Road network not found (HTTP ${response.status})`);
+  const network = (await response.json()) as RoadNetwork;
+
+  const feet = parts.player.feet;
+  const spots = findParkingSpots(network, { east: feet.x, north: -feet.z }, PARKED_CARS);
+  let colour = 0;
+  for (const spot of spots) {
+    const ground = city.groundHeightAt(spot.east, -spot.north);
+    const surface = parts.player.surfaceHeightAt(spot.east, -spot.north);
+    // Skip spots where a building (or bridge) is in the way.
+    if (ground === undefined || (surface !== undefined && surface > ground + 0.5)) continue;
+    const position = new Vector3(spot.east, ground + CAR.groundOffset + 0.05, -spot.north);
+    vehicles.spawn(position, spot.heading, CAR_COLOURS[colour++ % CAR_COLOURS.length] ?? 0xb9bdc2);
+  }
+  return vehicles;
 }
 
 function bootstrap(): void {
@@ -179,6 +239,7 @@ function bootstrap(): void {
 
   let status = (): string => '';
   game.addSystem(new DebugOverlay(uiRoot, game.renderer, game.camera, game.input, () => status()));
+  const hud = new Hud(uiRoot);
   const startOverlay = new StartOverlay(uiRoot, game.input);
 
   const attribution = document.createElement('div');
@@ -194,12 +255,8 @@ function bootstrap(): void {
     attribution.textContent = manifest.attribution.join(' · ');
     environment.setGroundLevel(manifest.terrain.minHeight - 1);
 
-    const { colliders, player, modes } = await startPlaying(game, city, manifest, fly, startOverlay);
-    status = () =>
-      modes.flying
-        ? `free camera · ${fly.currentSpeed.toFixed(0)} m/s · chunks ${city.loadedCount}`
-        : `speed ${player.speed.toFixed(1)} m/s${player.isWalking ? ' (walk)' : ''}` +
-          `${player.isGrounded ? '' : ' · airborne'} · chunks ${city.loadedCount} · colliders ${colliders.activeCount}`;
+    const parts = await startPlaying(game, city, manifest, fly, startOverlay);
+    const { colliders, player, modes } = parts;
 
     const view = viewFromUrl();
     if (view) {
@@ -226,6 +283,23 @@ function bootstrap(): void {
     await nextFrame();
     if (!modes.flying) player.settleOnSurface();
 
+    startOverlay.setStatus('Parking cars…');
+    const vehicles = await addVehicles(game, city, manifest, { ...parts, modes }, hud);
+    status = () => {
+      const world = `chunks ${city.loadedCount} · colliders ${colliders.activeCount} · cars ${vehicles.vehicles.length}`;
+      if (modes.flying) return `free camera · ${fly.currentSpeed.toFixed(0)} m/s · ${world}`;
+      if (vehicles.driving) return `driving ${(vehicles.driving.speed * 3.6).toFixed(0)} km/h · ${world}`;
+      return (
+        `on foot ${player.speed.toFixed(1)} m/s${player.isWalking ? ' (walk)' : ''}` +
+        `${player.isGrounded ? '' : ' · airborne'} · ${world}`
+      );
+    };
+
+    // `?debug` exposes the main objects in the browser console for tinkering.
+    if (new URLSearchParams(window.location.search).has('debug')) {
+      Object.assign(window, { paderCity: { game, city, player, vehicles, physics: parts.physics } });
+    }
+
     startOverlay.setStatus(manifest.name);
     startOverlay.setReady();
   };
@@ -242,6 +316,7 @@ function bootstrap(): void {
   if (import.meta.hot) {
     import.meta.hot.dispose(() => {
       startOverlay.dispose();
+      hud.dispose();
       attribution.remove();
       game.dispose();
     });
