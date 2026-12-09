@@ -9,14 +9,17 @@ import { triangulate2D } from './triangulate';
 const UP: [number, number, number] = [0, 0, 1];
 
 /** Height above the terrain per overlay so that roads draw over pavement, pavement over water. */
-export const OVERLAY_OFFSET: Record<'road' | 'paving' | 'water', number> = {
+export const OVERLAY_OFFSET: Record<OverlayMaterial, number> = {
   water: 0.03,
   paving: 0.05,
   road: 0.08,
+  marking: 0.1,
 };
 
 /** World-space texture scale (metres per texture repeat). */
-const UV_SCALE: Record<'road' | 'paving' | 'water', number> = { road: 6, paving: 2, water: 8 };
+const UV_SCALE: Record<OverlayMaterial, number> = { road: 6, paving: 2, water: 8, marking: 1 };
+
+export type OverlayMaterial = 'road' | 'paving' | 'water' | 'marking';
 
 export type ChunkLookup = (id: string) => ChunkGeometry;
 
@@ -99,7 +102,7 @@ export function addRibbon(
   terrain: Heightfield,
   points: [number, number][],
   width: number,
-  material: 'road' | 'paving' | 'water',
+  material: OverlayMaterial,
 ): void {
   const path = densify(points, Math.min(terrain.spacing, 2));
   if (path.length < 2) return;
@@ -269,4 +272,143 @@ export function addWater(
 }
 
 /** Draw order inside a chunk: ground overlays first, buildings last. */
-export const MATERIAL_ORDER: ChunkMaterialName[] = ['water', 'paving', 'road', 'wall', 'roof'];
+export const MATERIAL_ORDER: ChunkMaterialName[] = [
+  'water',
+  'paving',
+  'road',
+  'marking',
+  'wall',
+  'roof',
+  'stone',
+  'slate',
+];
+
+/** Streets that get a dashed centre line (German "Leitlinie": 3 m dash, 6 m gap in towns). */
+const CENTRE_LINE = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary']);
+
+/** Shift a polyline sideways (positive = to the right of travel), keeping joins smooth. */
+export function offsetPolyline(points: [number, number][], distance: number): [number, number][] {
+  return points.map((p, k) => {
+    const prev = points[Math.max(k - 1, 0)] as [number, number];
+    const next = points[Math.min(k + 1, points.length - 1)] as [number, number];
+    const dx = next[0] - prev[0];
+    const dy = next[1] - prev[1];
+    const length = Math.hypot(dx, dy) || 1;
+    return [p[0] + (dy / length) * distance, p[1] - (dx / length) * distance];
+  });
+}
+
+/** Cut a polyline into dashes of `dash` metres separated by `gap` metres. */
+export function dashes(points: [number, number][], dash: number, gap: number): [number, number][][] {
+  const result: [number, number][][] = [];
+  let current: [number, number][] = [];
+  let position = 0; // within the dash+gap period
+  const period = dash + gap;
+  for (let k = 0; k < points.length - 1; k++) {
+    const a = points[k] as [number, number];
+    const b = points[k + 1] as [number, number];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let travelled = 0;
+    while (travelled < length) {
+      const inDash = position < dash;
+      const boundary = inDash ? dash - position : period - position;
+      const step = Math.min(boundary, length - travelled);
+      const t0 = travelled / length;
+      const t1 = (travelled + step) / length;
+      if (inDash) {
+        if (current.length === 0) current.push([a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0]);
+        current.push([a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]);
+      }
+      travelled += step;
+      position += step;
+      if (inDash && position >= dash - 1e-9) {
+        if (current.length > 1) result.push(current);
+        current = [];
+      }
+      if (position >= period - 1e-9) position = 0;
+    }
+  }
+  if (current.length > 1) result.push(current);
+  return result;
+}
+
+/**
+ * Dashed centre lines on main streets (kept clear of junctions) and zebra
+ * crossings where OpenStreetMap marks a pedestrian crossing on a road.
+ */
+export function addRoadMarkings(
+  chunks: ChunkLookup,
+  terrain: Heightfield,
+  ways: OsmWay[],
+  crossings: { id: number; point: [number, number]; tags: Record<string, string> }[],
+): { lines: number; zebras: number } {
+  const roads = ways.filter((way) => roadStyle(way.tags)?.material === 'road');
+
+  // Junctions: nodes used by three or more road ends/segments.
+  const uses = new Map<number, number>();
+  for (const way of roads) {
+    way.nodeIds.forEach((id, k) => {
+      const ends = k === 0 || k === way.nodeIds.length - 1 ? 1 : 2;
+      uses.set(id, (uses.get(id) ?? 0) + ends);
+    });
+  }
+  const junctions: [number, number][] = [];
+  for (const way of roads) {
+    way.nodeIds.forEach((id, k) => {
+      if ((uses.get(id) ?? 0) >= 3) junctions.push(way.points[k] as [number, number]);
+    });
+  }
+  const nearJunction = (p: [number, number]) =>
+    junctions.some((j) => Math.hypot(j[0] - p[0], j[1] - p[1]) < 9);
+
+  let lines = 0;
+  for (const way of roads) {
+    const style = roadStyle(way.tags);
+    if (
+      !style ||
+      !CENTRE_LINE.has(way.tags['highway'] ?? '') ||
+      way.tags['oneway'] === 'yes' ||
+      style.width < 6.5
+    ) {
+      continue;
+    }
+    for (const dash of dashes(densify(way.points, 1), 3, 6)) {
+      if (dash.some(nearJunction)) continue;
+      addRibbon(chunks, terrain, dash, 0.12, 'marking');
+      lines++;
+    }
+  }
+
+  // Zebra crossings: white bars along the road, across its full width.
+  const roadByNode = new Map<number, { way: OsmWay; index: number }>();
+  for (const way of roads) way.nodeIds.forEach((id, index) => roadByNode.set(id, { way, index }));
+  let zebras = 0;
+  for (const crossing of crossings) {
+    const kind = crossing.tags['crossing'] ?? '';
+    const marked =
+      kind === 'zebra' ||
+      kind === 'marked' ||
+      kind === 'uncontrolled' ||
+      crossing.tags['crossing_ref'] === 'zebra';
+    const road = roadByNode.get(crossing.id);
+    if (!marked || !road) continue;
+    const style = roadStyle(road.way.tags);
+    if (!style) continue;
+    const prev = road.way.points[Math.max(road.index - 1, 0)] as [number, number];
+    const next = road.way.points[Math.min(road.index + 1, road.way.points.length - 1)] as [number, number];
+    const length = Math.hypot(next[0] - prev[0], next[1] - prev[1]) || 1;
+    const along: [number, number] = [(next[0] - prev[0]) / length, (next[1] - prev[1]) / length];
+    const across: [number, number] = [along[1], -along[0]];
+    const [ce, cn] = crossing.point;
+    const half = style.width / 2 - 0.3;
+    for (let offset = -half + 0.25; offset <= half - 0.25; offset += 1.0) {
+      const bar: [number, number][] = [
+        [ce + across[0] * offset - along[0] * 1.5, cn + across[1] * offset - along[1] * 1.5],
+        [ce + across[0] * offset + along[0] * 1.5, cn + across[1] * offset + along[1] * 1.5],
+      ];
+      addRibbon(chunks, terrain, bar, 0.5, 'marking');
+    }
+    zebras++;
+  }
+  return { lines, zebras };
+}

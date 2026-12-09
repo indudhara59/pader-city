@@ -16,6 +16,9 @@ const MATERIAL_DEFAULTS: Record<
   road: { color: [0.05, 0.05, 0.06, 1], roughness: 0.9, doubleSided: false },
   paving: { color: [0.35, 0.33, 0.3, 1], roughness: 0.85, doubleSided: false },
   water: { color: [0.05, 0.12, 0.13, 1], roughness: 0.1, doubleSided: false },
+  marking: { color: [0.9, 0.9, 0.88, 1], roughness: 0.7, doubleSided: false },
+  stone: { color: [1, 1, 1, 1], roughness: 0.9, doubleSided: true },
+  slate: { color: [1, 1, 1, 1], roughness: 0.6, doubleSided: true },
 };
 
 let io: NodeIO | undefined;
