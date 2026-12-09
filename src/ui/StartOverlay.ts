@@ -29,7 +29,9 @@ export class StartOverlay {
       </div>`;
     parent.appendChild(this.element);
 
-    this.element.addEventListener('click', () => input.requestPointerLock());
+    this.element.addEventListener('click', () => {
+      input.requestPointerLock();
+    });
     this.unsubscribe = input.onPointerLockChanged((locked) => {
       this.element.classList.toggle('hidden', locked);
       const button = this.element.querySelector('.start-button');

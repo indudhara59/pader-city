@@ -34,7 +34,7 @@ export const CONFIG = {
   world: {
     /** Sun direction expressed as elevation/azimuth in degrees. */
     sunElevation: 28,
-    sunAzimuth: 200,
+    sunAzimuth: 300,
     groundSize: 4000,
   },
 } as const;

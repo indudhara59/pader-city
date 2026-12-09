@@ -46,6 +46,7 @@ export class TestEnvironment implements GameSystem {
   private readonly root = new Object3D();
   private readonly sun: DirectionalLight;
   private readonly sunDirection = new Vector3();
+  private readonly lookAhead = new Vector3();
   private readonly disposables: { dispose(): void }[] = [];
   private envMap: Texture | undefined;
 
@@ -69,13 +70,20 @@ export class TestEnvironment implements GameSystem {
     this.createBlockCity();
   }
 
-  /** Keep the shadow area centred on the camera so shadows work anywhere in the world. */
+  /** Move the shadow area with the camera so shadows work anywhere in the world. */
   update(): void {
     const { shadowRadius, shadowMapSize } = CONFIG.render;
     // Snap to shadow-map texels; otherwise shadow edges shimmer while moving.
     const texel = (shadowRadius * 2) / shadowMapSize;
-    const x = Math.round(this.camera.position.x / texel) * texel;
-    const z = Math.round(this.camera.position.z / texel) * texel;
+    // Centre the shadow area ahead of the camera, where the player is looking.
+    this.camera.getWorldDirection(this.lookAhead);
+    this.lookAhead.y = 0;
+    this.lookAhead
+      .normalize()
+      .multiplyScalar(shadowRadius * 0.6)
+      .add(this.camera.position);
+    const x = Math.round(this.lookAhead.x / texel) * texel;
+    const z = Math.round(this.lookAhead.z / texel) * texel;
 
     this.sun.target.position.set(x, 0, z);
     this.sun.position.set(x, 0, z).addScaledVector(this.sunDirection, 400);
@@ -97,7 +105,7 @@ export class TestEnvironment implements GameSystem {
     setUniform(uniforms, 'rayleigh', 1.6);
     setUniform(uniforms, 'mieCoefficient', 0.004);
     setUniform(uniforms, 'mieDirectionalG', 0.8);
-    uniforms['sunPosition']?.value.copy(this.sunDirection);
+    (uniforms['sunPosition']?.value as Vector3 | undefined)?.copy(this.sunDirection);
     this.root.add(sky);
     this.disposables.push(sky.geometry, sky.material);
 
@@ -112,17 +120,20 @@ export class TestEnvironment implements GameSystem {
     skyScene.add(skyCopy);
     this.envMap = pmrem.fromScene(skyScene).texture;
     this.scene.environment = this.envMap;
+    // The baked sky is very bright; at full strength it flattens the sun's
+    // direct light and washes out shadows.
+    this.scene.environmentIntensity = 0.3;
     skyCopy.geometry.dispose();
     pmrem.dispose();
 
-    this.scene.fog = new Fog(new Color(0xb8c6d4), 250, CONFIG.camera.far * 0.6);
+    this.scene.fog = new Fog(new Color(0xa9b8c6), 300, CONFIG.camera.far * 0.6);
   }
 
   private createLights(): DirectionalLight {
-    const hemi = new HemisphereLight(0xcfe3ff, 0x5a5040, 0.35);
+    const hemi = new HemisphereLight(0xcfe3ff, 0x5a5040, 0.25);
     this.root.add(hemi);
 
-    const sun = new DirectionalLight(0xfff1dc, 2.6);
+    const sun = new DirectionalLight(0xfff1dc, 3.2);
     sun.castShadow = true;
     const { shadowRadius, shadowMapSize } = CONFIG.render;
     sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);

@@ -53,10 +53,6 @@ export class Game {
     return system;
   }
 
-  getSystem<T extends GameSystem>(name: string): T | undefined {
-    return this.systems.find((system) => system.name === name) as T | undefined;
-  }
-
   start(): void {
     this.loop.start();
   }
