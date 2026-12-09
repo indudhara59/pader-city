@@ -317,9 +317,11 @@ export class CityMeshStreamer implements GameSystem {
 }
 
 /**
- * Texture size for a tile from the screen size it has when it is loaded
- * (`texelsPerPixel` texels per pixel, rounded down to a power of two), within
- * [256, max]. Distant tiles cover few pixels, so full-size photos would only cost memory.
+ * Texture size for a tile from its apparent size when it is loaded
+ * (`texelsPerPixel` texels per screen pixel, rounded to a power of two),
+ * within [256, max]. `distance` is to the bounding sphere; the apparent size
+ * is taken from the centre, which does not overrate large flat ground tiles
+ * seen from street level. Distant tiles get small textures.
  */
 export function textureSizeFor(
   radius: number,
@@ -328,7 +330,7 @@ export function textureSizeFor(
   max: number,
   texelsPerPixel = 1,
 ): number {
-  const screen = ((2 * radius * focalPixels) / Math.max(distance, 1)) * texelsPerPixel;
-  const size = 2 ** Math.floor(Math.log2(Math.max(1, screen)));
+  const screen = ((2 * radius * focalPixels) / Math.max(distance + radius, 1)) * texelsPerPixel;
+  const size = 2 ** Math.round(Math.log2(Math.max(1, screen)));
   return Math.min(max, Math.max(256, size));
 }
