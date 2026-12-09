@@ -1,5 +1,9 @@
 import { MathUtils, Vector3 } from 'three';
 import WebGL from 'three/addons/capabilities/WebGL.js';
+import { ObstacleField, newObstacleId, type Obstacle } from './ai/obstacles';
+import { PedestrianSystem } from './ai/PedestrianSystem';
+import { RoadGraph } from './ai/RoadGraph';
+import { TrafficSystem } from './ai/TrafficSystem';
 import { Game } from './core/Game';
 import type { GameSystem } from './core/GameSystem';
 import { FreeFlyCamera } from './debug/FreeFlyCamera';
@@ -15,6 +19,7 @@ import { StartOverlay } from './ui/StartOverlay';
 import { CAR_COLOURS } from './vehicles/CarModel';
 import { ChaseCamera } from './vehicles/ChaseCamera';
 import { findParkingSpots } from './vehicles/parkedCars';
+import type { Vehicle } from './vehicles/Vehicle';
 import { CAR } from './vehicles/vehicleConfig';
 import { VehicleSystem } from './vehicles/VehicleSystem';
 import { CityStreamer } from './world/CityStreamer';
@@ -181,7 +186,7 @@ async function addVehicles(
   manifest: MapManifest,
   parts: { player: PlayerController; follow: FollowCamera; physics: PhysicsWorld; modes: ModeSwitch },
   hud: Hud,
-): Promise<VehicleSystem> {
+): Promise<{ vehicles: VehicleSystem; network: RoadNetwork }> {
   const groundAt = (x: number, z: number) => city.groundHeightAt(x, z);
   const chase = new ChaseCamera(game.camera, game.input, parts.physics, groundAt);
   const vehicles = new VehicleSystem(
@@ -214,7 +219,95 @@ async function addVehicles(
     const position = new Vector3(spot.east, ground + CAR.groundOffset + 0.05, -spot.north);
     vehicles.spawn(position, spot.heading, CAR_COLOURS[colour++ % CAR_COLOURS.length] ?? 0xb9bdc2);
   }
-  return vehicles;
+  return { vehicles, network };
+}
+
+/** AI traffic and pedestrians on the real road network, aware of the player and the player's cars. */
+async function addPeople(
+  game: Game,
+  city: CityStreamer,
+  network: RoadNetwork,
+  parts: { player: PlayerController; physics: PhysicsWorld },
+  vehicles: VehicleSystem,
+): Promise<{ traffic: TrafficSystem; pedestrians: PedestrianSystem }> {
+  const terrain = city.terrain;
+  if (!terrain) throw new Error('Terrain is not loaded');
+  const groundAt = (east: number, north: number) => terrain.heightAt(east, north);
+  const focus = (): [number, number] => [parts.player.feet.x, -parts.player.feet.z];
+
+  const obstacles = new ObstacleField();
+  const playerObstacle: Obstacle = {
+    id: newObstacleId(),
+    east: 0,
+    north: 0,
+    heading: 0,
+    speed: 0,
+    halfLength: 0.35,
+    halfWidth: 0.35,
+    kind: 'person',
+  };
+  obstacles.addProvider(() => {
+    if (parts.player.isInVehicle) return [];
+    playerObstacle.east = parts.player.feet.x;
+    playerObstacle.north = -parts.player.feet.z;
+    return [playerObstacle];
+  });
+  const vehicleIds = new WeakMap<Vehicle, number>();
+  obstacles.addProvider(() =>
+    vehicles.vehicles.map((vehicle) => {
+      let id = vehicleIds.get(vehicle);
+      if (id === undefined) {
+        id = newObstacleId();
+        vehicleIds.set(vehicle, id);
+      }
+      return {
+        id,
+        east: vehicle.position.x,
+        north: -vehicle.position.z,
+        heading: vehicle.heading,
+        speed: vehicle.speed,
+        halfLength: 2.2,
+        halfWidth: 0.9,
+        kind: 'car' as const,
+      };
+    }),
+  );
+
+  const character = await game.assets.loadGLTF(PLAYER.modelUrl);
+  const traffic = new TrafficSystem(
+    new RoadGraph(network, 'drive'),
+    parts.physics,
+    game.scene,
+    obstacles,
+    groundAt,
+    focus,
+  );
+  const pedestrians = new PedestrianSystem(
+    new RoadGraph(network, 'walk'),
+    parts.physics,
+    game.scene,
+    obstacles,
+    character,
+    groundAt,
+    focus,
+  );
+
+  // One obstacle snapshot per physics step, then the agents, then the physics step itself.
+  game.addSystem(
+    {
+      name: 'obstacles',
+      fixedUpdate: () => {
+        obstacles.refresh();
+      },
+    },
+    { before: 'physics' },
+  );
+  game.addSystem(traffic, { before: 'physics' });
+  game.addSystem(pedestrians, { before: 'physics' });
+  obstacles.refresh();
+  traffic.populate();
+  pedestrians.populate();
+  return { traffic, pedestrians };
 }
 
 function bootstrap(): void {
@@ -284,9 +377,13 @@ function bootstrap(): void {
     if (!modes.flying) player.settleOnSurface();
 
     startOverlay.setStatus('Parking cars…');
-    const vehicles = await addVehicles(game, city, manifest, { ...parts, modes }, hud);
+    const { vehicles, network } = await addVehicles(game, city, manifest, { ...parts, modes }, hud);
+    startOverlay.setStatus('Bringing the streets to life…');
+    const { traffic, pedestrians } = await addPeople(game, city, network, parts, vehicles);
     status = () => {
-      const world = `chunks ${city.loadedCount} · colliders ${colliders.activeCount} · cars ${vehicles.vehicles.length}`;
+      const world =
+        `chunks ${city.loadedCount} · colliders ${colliders.activeCount}\n` +
+        `parked ${vehicles.vehicles.length} · traffic ${traffic.cars.length} · people ${pedestrians.people.length}`;
       if (modes.flying) return `free camera · ${fly.currentSpeed.toFixed(0)} m/s · ${world}`;
       if (vehicles.driving) return `driving ${(vehicles.driving.speed * 3.6).toFixed(0)} km/h · ${world}`;
       return (
@@ -297,7 +394,9 @@ function bootstrap(): void {
 
     // `?debug` exposes the main objects in the browser console for tinkering.
     if (new URLSearchParams(window.location.search).has('debug')) {
-      Object.assign(window, { paderCity: { game, city, player, vehicles, physics: parts.physics } });
+      Object.assign(window, {
+        paderCity: { game, city, player, vehicles, traffic, pedestrians, modes, fly, physics: parts.physics },
+      });
     }
 
     startOverlay.setStatus(manifest.name);
