@@ -105,6 +105,14 @@ export class CityMaterials {
         vertexColors: true,
         side: DoubleSide,
       }),
+      wallplain: new MeshStandardMaterial({
+        name: 'wallplain',
+        map: track(drawPlaster()),
+        roughness: 0.95,
+        metalness: 0,
+        vertexColors: true,
+        side: DoubleSide,
+      }),
       slate: new MeshStandardMaterial({
         name: 'slate',
         map: track(drawSlate()),
@@ -192,6 +200,16 @@ function speckle(
     const s = 1 + random() * 2;
     ctx.fillRect(random() * size, random() * size, s, s);
   }
+}
+
+/** Plain plaster without windows, for walls the facade generator does not replace. */
+function drawPlaster(): CanvasTexture {
+  const size = 128;
+  const [element, ctx] = canvas(size);
+  ctx.fillStyle = '#d9d5cd';
+  ctx.fillRect(0, 0, size, size);
+  speckle(ctx, size, 900, 0.12, 21);
+  return new CanvasTexture(element);
 }
 
 /**

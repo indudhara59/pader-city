@@ -19,6 +19,7 @@ const MATERIAL_DEFAULTS: Record<
   marking: { color: [0.9, 0.9, 0.88, 1], roughness: 0.7, doubleSided: false },
   stone: { color: [1, 1, 1, 1], roughness: 0.9, doubleSided: true },
   slate: { color: [1, 1, 1, 1], roughness: 0.6, doubleSided: true },
+  wallplain: { color: [1, 1, 1, 1], roughness: 0.9, doubleSided: true },
 };
 
 let io: NodeIO | undefined;

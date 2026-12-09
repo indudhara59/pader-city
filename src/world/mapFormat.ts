@@ -73,6 +73,8 @@ export const CHUNK_MATERIALS = [
   'marking',
   'stone',
   'slate',
+  /** Walls the facade generator does not replace (sloped walls, walls between building parts). */
+  'wallplain',
 ] as const;
 export type ChunkMaterialName = (typeof CHUNK_MATERIALS)[number];
 

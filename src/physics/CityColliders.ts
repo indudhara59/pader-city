@@ -13,7 +13,7 @@ export const COLLIDERS = {
 } as const;
 
 /** Materials of chunk meshes that are solid. Roads, paving and water lie on the terrain. */
-const SOLID = new Set(['wall', 'roof']);
+const SOLID = new Set(['wall', 'roof', 'stone', 'slate', 'wallplain']);
 
 interface Entry {
   chunk: ChunkInfo;

@@ -44,6 +44,8 @@ export function addBuilding(
   building: CityBuilding,
   origin: LocalTransform,
   look: BuildingLook,
+  /** Wall polygons the game can replace with detailed facades; other walls go to the 'wallplain' part. */
+  facadePolygons?: ReadonlySet<number>,
 ): void {
   const landmark = look.landmark;
   const facade = hexToLinear(look.wallColor);
@@ -57,7 +59,7 @@ export function addBuilding(
     }
   }
 
-  for (const polygon of building.polygons) {
+  for (const [index, polygon] of building.polygons.entries()) {
     const localRings = polygon.rings.map((ring) => {
       const out = new Array<number>(ring.length);
       for (let k = 0; k < ring.length; k += 3) {
@@ -78,8 +80,17 @@ export function addBuilding(
       indices = flipWinding(indices);
     }
 
+    const plainWall = polygon.kind === 'wall' && facadePolygons !== undefined && !facadePolygons.has(index);
     const part = target.part(
-      polygon.kind === 'roof' ? (landmark ? 'slate' : 'roof') : landmark ? 'stone' : 'wall',
+      polygon.kind === 'roof'
+        ? landmark
+          ? 'slate'
+          : 'roof'
+        : plainWall
+          ? 'wallplain'
+          : landmark
+            ? 'stone'
+            : 'wall',
     );
     const color = polygon.kind === 'wall' ? facade : roofColour;
 

@@ -112,6 +112,7 @@ describe('wall geometry', () => {
 
   it('finds the four vertical walls with outward normals', () => {
     expect(walls).toHaveLength(4);
+    expect(walls.map((w) => w.polygon)).toEqual([0, 1, 2, 3]);
     const normals = walls.map((w) => w.normal.map((v) => Math.round(v)));
     expect(normals).toEqual([
       [0, -1],
@@ -169,7 +170,7 @@ describe('analyseBuilding', () => {
       osm,
       landmark: false,
       roofColour: 0x884433,
-    });
+    }).facade;
   };
 
   it('marks the wall facing the street', () => {

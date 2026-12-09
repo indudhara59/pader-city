@@ -25,6 +25,8 @@ export interface Origin {
 }
 
 export interface LocalWall {
+  /** Index of the source polygon in building.polygons. */
+  polygon: number;
   /** Flat local [east, north, up, ...], without the closing point. */
   ring: number[];
   /** Outward horizontal unit normal. */
@@ -79,7 +81,7 @@ export function ringNormal(ring: number[]): [number, number, number] {
 /** Vertical walls of a building in local coordinates, with their outward normals as stored. */
 export function localWalls(building: CityBuilding, origin: Origin): LocalWall[] {
   const walls: LocalWall[] = [];
-  for (const polygon of building.polygons) {
+  for (const [index, polygon] of building.polygons.entries()) {
     if (polygon.kind !== 'wall') continue;
     const exterior = polygon.rings[0];
     if (!exterior) continue;
@@ -111,14 +113,14 @@ export function localWalls(building: CityBuilding, origin: Origin): LocalWall[] 
       sumN += n;
     }
     const length = maxT - minT;
-    if (length < 0.5 || top - bottom < 0.5) continue;
+    if (length < 0.02 || top - bottom < 0.02) continue;
     // Centre of the wall's base line (the ring centroid is biased by gables).
     const centre = (minT + maxT) / 2;
     const meanE = sumE / count;
     const meanN = sumN / count;
     const offset = meanE * normal[0] + meanN * normal[1];
     const mid: Point = [tangent[0] * centre + normal[0] * offset, tangent[1] * centre + normal[1] * offset];
-    walls.push({ ring, normal, length, bottom, top, mid });
+    walls.push({ polygon: index, ring, normal, length, bottom, top, mid });
   }
   return walls;
 }
@@ -334,6 +336,7 @@ export function analyseWall(
   owner: number,
   footprints: FootprintIndex,
   streets: StreetIndex,
+  terrainAt?: (east: number, north: number) => number,
 ): FacadeWall | undefined {
   let normal = wall.normal;
   const probe = (distance: number, along = 0, n = normal): Point => {
@@ -376,6 +379,16 @@ export function analyseWall(
 
   const result: FacadeWall = { ring: wall.ring, normal: [round3(normal[0]), round3(normal[1])], street };
   if (covered >= 2) result.coveredUp = round2(Math.min(coveredUp, wall.top));
+  if (terrainAt) {
+    // Highest ground just in front of the wall, sampled along its length.
+    let ground = -Infinity;
+    for (const along of [-spread, -spread / 2, 0, spread / 2, spread]) {
+      const [e, n] = probe(0.8, along);
+      const height = terrainAt(e, n);
+      if (Number.isFinite(height)) ground = Math.max(ground, height);
+    }
+    if (Number.isFinite(ground) && ground > wall.bottom + 0.15) result.terrainUp = round2(ground);
+  }
   return result;
 }
 
@@ -669,11 +682,21 @@ export interface AnalysisInput {
   streets: StreetIndex;
   osm: OsmBuildings;
   landmark: boolean;
+  /** Terrain height (local up) at a position, to keep openings above the ground on slopes. */
+  terrainAt?: (east: number, north: number) => number;
   /** Roof colour as measured in the aerial photo (sRGB), if there was one; converted to albedo here. */
   roofColour?: number;
 }
 
-export function analyseBuilding(input: AnalysisInput): FacadeBuilding {
+/**
+ * Facade description of a building, plus the indices of the wall polygons it
+ * covers; the rest (sloped walls, walls between the building's own parts) is
+ * drawn plainly.
+ */
+export function analyseBuilding(input: AnalysisInput): {
+  facade: FacadeBuilding;
+  facadePolygons: Set<number>;
+} {
   const { building, footprint, heights } = input;
   const hash = hashString(building.id);
   const centre = polygonCentroid(footprint);
@@ -695,13 +718,16 @@ export function analyseBuilding(input: AnalysisInput): FacadeBuilding {
   const flat = FLAT_ROOF.has(building.attributes.roofType ?? '');
 
   const walls: FacadeWall[] = [];
+  const facadePolygons = new Set<number>();
   for (const wall of localWalls(building, input.origin)) {
-    const analysed = analyseWall(wall, input.owner, input.footprints, input.streets);
-    if (analysed) walls.push(analysed);
+    const analysed = analyseWall(wall, input.owner, input.footprints, input.streets, input.terrainAt);
+    if (!analysed) continue;
+    walls.push(analysed);
+    facadePolygons.add(wall.polygon);
   }
 
   const { street, houseNumber } = building.attributes;
-  return {
+  const facade: FacadeBuilding = {
     id: building.id,
     style,
     material,
@@ -719,6 +745,7 @@ export function analyseBuilding(input: AnalysisInput): FacadeBuilding {
     ...(street ? { address: houseNumber ? `${street} ${houseNumber}` : street } : {}),
     walls,
   };
+  return { facade, facadePolygons };
 }
 
 function round2(value: number): number {

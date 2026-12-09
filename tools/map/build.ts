@@ -179,7 +179,7 @@ entries.forEach((entry, owner) => {
   const outlines = roofOutlines(entry.building, origin);
   const roofColour = measureColour(outlines, (e, n) => ortho.sample(e, n));
   if (roofColour !== undefined) measuredRoofs++;
-  const facade = analyseBuilding({
+  const { facade, facadePolygons } = analyseBuilding({
     building: entry.building,
     owner,
     origin,
@@ -189,14 +189,17 @@ entries.forEach((entry, owner) => {
     streets,
     osm: osmBuildings,
     landmark: entry.landmark,
+    terrainAt: (e, n) => terrain.sample(e, n),
     ...(roofColour !== undefined ? { roofColour } : {}),
   });
   const landmarkLook = entry.landmark || facade.style === 'church' || facade.style === 'civic';
-  addBuilding(chunk(entry.chunkId), entry.building, origin, {
-    landmark: landmarkLook,
-    wallColor: facade.wallColor,
-    roofColor: facade.roofColor,
-  });
+  addBuilding(
+    chunk(entry.chunkId),
+    entry.building,
+    origin,
+    { landmark: landmarkLook, wallColor: facade.wallColor, roofColor: facade.roofColor },
+    facadePolygons,
+  );
   let list = facadesByChunk.get(entry.chunkId);
   if (!list) facadesByChunk.set(entry.chunkId, (list = []));
   list.push(facade);
