@@ -1,11 +1,14 @@
 name: Build map data
 
 # Downloads open geodata for the playable area, converts it into game assets
-# and commits them to the branch it ran on. Runs when the pipeline changes,
-# or manually from the Actions tab.
+# and commits them to the branch it ran on. Runs when the pipeline changes on
+# a stage branch (main receives the data by merging), or manually from the
+# Actions tab.
 on:
   workflow_dispatch:
   push:
+    branches:
+      - 'stage-*/**'
     paths:
       - 'tools/map/**'
       - '.github/workflows/map-data.yml'
