@@ -19,9 +19,11 @@
     "test": "vitest run",
     "map:fetch": "tsx tools/map/fetch.ts",
     "map:build": "tsx tools/map/build.ts",
-    "map": "npm run map:fetch && npm run map:build"
+    "map": "npm run map:fetch && npm run map:build",
+    "assets:character": "tsx tools/assets/character.ts"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

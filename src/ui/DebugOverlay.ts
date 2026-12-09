@@ -8,7 +8,7 @@ export class DebugOverlay implements GameSystem {
 
   private readonly element: HTMLDivElement;
   private frames = 0;
-  private elapsed = 0;
+  private windowStart = performance.now();
   private visible = true;
 
   constructor(
@@ -24,18 +24,20 @@ export class DebugOverlay implements GameSystem {
     parent.appendChild(this.element);
   }
 
-  update(dt: number): void {
+  update(): void {
     if (this.input.wasPressed('F3')) {
       this.visible = !this.visible;
       this.element.hidden = !this.visible;
     }
 
+    // Measured on the wall clock: the loop clamps dt, which would hide slow frames.
     this.frames++;
-    this.elapsed += dt;
-    if (this.elapsed < 0.5 || !this.visible) return;
+    const now = performance.now();
+    const elapsed = (now - this.windowStart) / 1000;
+    if (elapsed < 0.5 || !this.visible) return;
 
-    const fps = Math.round(this.frames / this.elapsed);
-    const frameMs = ((this.elapsed / this.frames) * 1000).toFixed(1);
+    const fps = Math.round(this.frames / elapsed);
+    const frameMs = ((elapsed / this.frames) * 1000).toFixed(1);
     const { calls, triangles } = this.renderer.info.render;
     const { x, y, z } = this.camera.position;
     const extra = this.getExtra();
@@ -47,7 +49,7 @@ export class DebugOverlay implements GameSystem {
       (extra ? `\n${extra}` : '');
 
     this.frames = 0;
-    this.elapsed = 0;
+    this.windowStart = now;
   }
 
   dispose(): void {

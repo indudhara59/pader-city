@@ -36,8 +36,8 @@ export class Game {
       fixedUpdate: (dt) => {
         for (const system of this.systems) system.fixedUpdate?.(dt);
       },
-      update: (dt) => {
-        for (const system of this.systems) system.update?.(dt);
+      update: (dt, alpha) => {
+        for (const system of this.systems) system.update?.(dt, alpha);
         this.input.endFrame();
       },
       render: () => {
@@ -48,8 +48,14 @@ export class Game {
     window.addEventListener('resize', this.onResize);
   }
 
-  addSystem<T extends GameSystem>(system: T): T {
-    this.systems.push(system);
+  /**
+   * Register a system. Systems run in registration order; pass `before` to
+   * insert ahead of an existing system (e.g. so movement runs before physics).
+   */
+  addSystem<T extends GameSystem>(system: T, options: { before?: string } = {}): T {
+    const index = options.before ? this.systems.findIndex((s) => s.name === options.before) : -1;
+    if (index >= 0) this.systems.splice(index, 0, system);
+    else this.systems.push(system);
     return system;
   }
 

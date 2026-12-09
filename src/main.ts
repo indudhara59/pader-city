@@ -1,26 +1,54 @@
-import { MathUtils } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import WebGL from 'three/addons/capabilities/WebGL.js';
 import { Game } from './core/Game';
+import type { GameSystem } from './core/GameSystem';
 import { FreeFlyCamera } from './debug/FreeFlyCamera';
+import { CityColliders } from './physics/CityColliders';
+import { PhysicsWorld } from './physics/PhysicsWorld';
+import { FollowCamera } from './player/FollowCamera';
+import { PlayerCharacter } from './player/PlayerCharacter';
+import { PlayerController } from './player/PlayerController';
+import { PLAYER } from './player/playerConfig';
 import { DebugOverlay } from './ui/DebugOverlay';
 import { StartOverlay } from './ui/StartOverlay';
 import { CityStreamer } from './world/CityStreamer';
 import { Environment } from './world/Environment';
+import type { MapManifest } from './world/mapFormat';
 
-/** First view: above the Domplatz, looking east towards the cathedral (local east/north metres). */
-const START_VIEW = { east: -150, north: -60, heightAboveGround: 45, lookAt: { east: 0, north: 0, up: 25 } };
+/** Where the player starts: the paved square south of the cathedral (local east/north metres, heading in degrees). */
+const SPAWN = { east: 8, north: -42, heading: 0 };
+
+interface Viewpoint {
+  east: number;
+  north: number;
+  height: number;
+  heading: number;
+  pitch: number;
+}
+
+function numbersFromUrl(name: string, count: number): number[] | undefined {
+  const values = new URLSearchParams(window.location.search).get(name)?.split(',').map(Number);
+  if (!values || values.length !== count || values.some((v) => !Number.isFinite(v))) return undefined;
+  return values;
+}
 
 /**
- * Optional `?cam=east,north,height,headingDeg,pitchDeg` URL parameter for
- * jumping to a viewpoint (height above ground; heading 0 = north, 90 = east).
+ * Optional `?cam=east,north,height,headingDeg,pitchDeg`: start in the free
+ * camera at that viewpoint (height above ground; heading 0 = north, 90 = east).
  */
-function viewFromUrl():
-  { east: number; north: number; height: number; heading: number; pitch: number } | undefined {
-  const raw = new URLSearchParams(window.location.search).get('cam');
-  const values = raw?.split(',').map(Number);
-  if (!values || values.length !== 5 || values.some((v) => !Number.isFinite(v))) return undefined;
+function viewFromUrl(): Viewpoint | undefined {
+  const values = numbersFromUrl('cam', 5);
+  if (!values) return undefined;
   const [east, north, height, heading, pitch] = values as [number, number, number, number, number];
   return { east, north, height, heading, pitch };
+}
+
+/** Optional `?spawn=east,north,headingDeg` for the player start. */
+function spawnFromUrl(): typeof SPAWN {
+  const values = numbersFromUrl('spawn', 3);
+  if (!values) return SPAWN;
+  const [east, north, heading] = values as [number, number, number];
+  return { east, north, heading };
 }
 
 function showFatalError(message: string): void {
@@ -28,6 +56,105 @@ function showFatalError(message: string): void {
   box.className = 'fatal-error';
   box.textContent = message;
   document.body.appendChild(box);
+}
+
+const nextFrame = () =>
+  new Promise<void>((resolve) => {
+    requestAnimationFrame(() => {
+      resolve();
+    });
+  });
+
+/** F2 switches between playing and the developer free camera. */
+class ModeSwitch implements GameSystem {
+  readonly name = 'mode-switch';
+  flying = false;
+
+  constructor(
+    private readonly game: Game,
+    private readonly player: PlayerController,
+    private readonly follow: FollowCamera,
+    private readonly fly: FreeFlyCamera,
+  ) {}
+
+  update(): void {
+    if (this.game.input.wasPressed('F2')) this.setFlying(!this.flying);
+  }
+
+  setFlying(flying: boolean): void {
+    this.flying = flying;
+    this.player.active = !flying;
+    this.follow.active = !flying;
+    this.fly.enabled = flying;
+    if (flying) {
+      this.fly.syncFromCamera();
+    } else {
+      // Drop the player onto whatever is below the free camera (ground or roof).
+      const { x, z } = this.game.camera.position;
+      const surface = this.player.surfaceHeightAt(x, z);
+      if (surface !== undefined) this.player.teleport(new Vector3(x, surface + 0.05, z));
+      this.follow.snap(this.follow.yaw);
+    }
+  }
+}
+
+async function startPlaying(
+  game: Game,
+  city: CityStreamer,
+  manifest: MapManifest,
+  fly: FreeFlyCamera,
+  overlay: StartOverlay,
+): Promise<{ colliders: CityColliders; player: PlayerController; modes: ModeSwitch }> {
+  const terrain = city.terrain;
+  if (!terrain) throw new Error('Terrain is not loaded');
+  const groundAt = (x: number, z: number) => city.groundHeightAt(x, z);
+
+  overlay.setStatus('Loading physics and character…');
+  const [physics, characterModel] = await Promise.all([
+    PhysicsWorld.create(),
+    game.assets.loadGLTF(PLAYER.modelUrl),
+  ]);
+  physics.addTerrain(terrain);
+
+  const spawn = spawnFromUrl();
+  const heading = MathUtils.degToRad(-spawn.heading);
+  const target = {
+    get feet(): Vector3 {
+      return player.feet;
+    },
+    get isSprinting(): boolean {
+      return player.isSprinting;
+    },
+  };
+  const follow = new FollowCamera(game.camera, game.input, physics, target, groundAt);
+  const player: PlayerController = new PlayerController(
+    physics,
+    game.input,
+    new PlayerCharacter(characterModel),
+    game.scene,
+    () => follow.yaw,
+    manifest.terrain.minHeight,
+  );
+  const spawnFeet = new Vector3(spawn.east, terrain.heightAt(spawn.east, spawn.north) + 0.05, -spawn.north);
+  player.setSpawnPoint(spawnFeet);
+  player.teleport(spawnFeet, heading);
+  follow.snap(heading);
+
+  // Movement runs before the physics step; cameras before streaming and shadows.
+  game.addSystem(player, { before: fly.name });
+  game.addSystem(follow, { before: fly.name });
+  game.addSystem(physics, { before: fly.name });
+  const colliders = game.addSystem(
+    new CityColliders(
+      city,
+      physics,
+      () => player.feet,
+      () => manifest.chunkSize,
+    ),
+    { before: 'environment' },
+  );
+  const modes = game.addSystem(new ModeSwitch(game, player, follow, fly), { before: fly.name });
+  return { colliders, player, modes };
 }
 
 function bootstrap(): void {
@@ -44,67 +171,72 @@ function bootstrap(): void {
   }
 
   const game = new Game(canvas);
+  const city = new CityStreamer(game.scene, game.renderer, game.camera, game.assets);
+  const fly = game.addSystem(new FreeFlyCamera(game.camera, game.input, (x, z) => city.groundHeightAt(x, z)));
+  fly.enabled = false;
+  game.addSystem(city);
   const environment = game.addSystem(new Environment(game.scene, game.renderer, game.camera));
-  const city = game.addSystem(new CityStreamer(game.scene, game.renderer, game.camera, game.assets));
-  const flyCamera = game.addSystem(
-    new FreeFlyCamera(game.camera, game.input, (x, z) => city.groundHeightAt(x, z)),
-  );
-  game.addSystem(
-    new DebugOverlay(
-      uiRoot,
-      game.renderer,
-      game.camera,
-      game.input,
-      () => `speed ${flyCamera.currentSpeed.toFixed(0)} m/s  ·  chunks ${city.loadedCount}`,
-    ),
-  );
+
+  let status = (): string => '';
+  game.addSystem(new DebugOverlay(uiRoot, game.renderer, game.camera, game.input, () => status()));
   const startOverlay = new StartOverlay(uiRoot, game.input);
 
   const attribution = document.createElement('div');
   attribution.className = 'attribution';
   uiRoot.appendChild(attribution);
 
-  game.camera.position.set(START_VIEW.east, 60, -START_VIEW.north);
+  game.camera.position.set(SPAWN.east, 60, -SPAWN.north);
   game.start();
 
-  startOverlay.setStatus('Loading map…');
-  city
-    .init()
-    .then((manifest) => {
-      attribution.textContent = manifest.attribution.join(' · ');
-      environment.setGroundLevel(manifest.terrain.minHeight - 1);
+  const load = async (): Promise<void> => {
+    startOverlay.setStatus('Loading map…');
+    const manifest = await city.init();
+    attribution.textContent = manifest.attribution.join(' · ');
+    environment.setGroundLevel(manifest.terrain.minHeight - 1);
 
-      const custom = viewFromUrl();
-      if (custom) {
-        const ground = city.groundHeightAt(custom.east, -custom.north) ?? 0;
-        game.camera.position.set(custom.east, ground + custom.height, -custom.north);
-        game.camera.rotation.set(
-          MathUtils.degToRad(custom.pitch),
-          -MathUtils.degToRad(custom.heading),
-          0,
-          'YXZ',
-        );
-      } else {
-        const ground = city.groundHeightAt(START_VIEW.east, -START_VIEW.north) ?? 0;
-        game.camera.position.set(START_VIEW.east, ground + START_VIEW.heightAboveGround, -START_VIEW.north);
-        game.camera.lookAt(START_VIEW.lookAt.east, START_VIEW.lookAt.up, -START_VIEW.lookAt.north);
-      }
-      flyCamera.syncFromCamera();
+    const { colliders, player, modes } = await startPlaying(game, city, manifest, fly, startOverlay);
+    status = () =>
+      modes.flying
+        ? `free camera · ${fly.currentSpeed.toFixed(0)} m/s · chunks ${city.loadedCount}`
+        : `speed ${player.speed.toFixed(1)} m/s${player.isWalking ? ' (walk)' : ''}` +
+          `${player.isGrounded ? '' : ' · airborne'} · chunks ${city.loadedCount} · colliders ${colliders.activeCount}`;
 
+    const view = viewFromUrl();
+    if (view) {
+      const ground = city.groundHeightAt(view.east, -view.north) ?? 0;
+      game.camera.position.set(view.east, ground + view.height, -view.north);
+      game.camera.rotation.set(MathUtils.degToRad(view.pitch), -MathUtils.degToRad(view.heading), 0, 'YXZ');
+      modes.setFlying(true);
+    }
+
+    await new Promise<void>((resolve) => {
       const stop = city.onProgress(({ loaded, wanted }) => {
         startOverlay.setStatus(`Loading Paderborn… ${loaded} / ${wanted}`);
         if (loaded >= wanted) {
-          startOverlay.setStatus(manifest.name);
-          startOverlay.setReady();
           stop();
+          resolve();
         }
       });
-    })
-    .catch((error: unknown) => {
-      console.error(error);
-      startOverlay.setStatus('Map data is not available. Run “npm run map” to build it.');
-      startOverlay.setReady('Explore anyway');
     });
+
+    // Make the buildings around the spawn solid, and let one physics step
+    // register them before checking the spawn point is not inside one.
+    colliders.buildAllNear();
+    await nextFrame();
+    await nextFrame();
+    if (!modes.flying) player.settleOnSurface();
+
+    startOverlay.setStatus(manifest.name);
+    startOverlay.setReady();
+  };
+
+  load().catch((error: unknown) => {
+    console.error(error);
+    fly.enabled = true;
+    fly.syncFromCamera();
+    startOverlay.setStatus('Map data is not available. Run “npm run map” to build it.');
+    startOverlay.setReady('Explore anyway');
+  });
 
   // Clean up on hot reload during development so contexts and listeners do not pile up.
   if (import.meta.hot) {

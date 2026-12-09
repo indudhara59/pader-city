@@ -13,7 +13,10 @@ export default defineConfig({
         // Keep the engine in its own chunk so game code changes do not
         // invalidate the large, rarely changing three.js bundle in caches.
         codeSplitting: {
-          groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }],
+          groups: [
+            { name: 'three', test: /node_modules[\\/]three[\\/]/ },
+            { name: 'rapier', test: /node_modules[\\/]@dimforge[\\/]/ },
+          ],
         },
       },
     },

@@ -9,6 +9,10 @@
 export interface GameSystem {
   readonly name: string;
   fixedUpdate?(dt: number): void;
-  update?(dt: number): void;
+  /**
+   * @param alpha progress (0..1) from the last fixed step towards the next,
+   *              for interpolating physics-driven transforms when rendering
+   */
+  update?(dt: number, alpha: number): void;
   dispose?(): void;
 }
