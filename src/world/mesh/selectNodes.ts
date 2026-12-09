@@ -76,8 +76,6 @@ export function selectNodes(
     }
 
     const canStandIn = hasMesh && boundingRadius(node) <= view.maxFallbackRadius;
-    if (canStandIn && !isLoaded(index)) request.push({ index, depth, distance });
-
     let ready = true;
     const show: number[] = [];
     for (const child of children) {
@@ -86,7 +84,10 @@ export function selectNodes(
       show.push(...result.show);
     }
     if (ready) return { ready, show };
-    if (canStandIn && isLoaded(index)) return { ready: true, show: [index] };
+    if (!canStandIn) return { ready: false, show };
+    if (isLoaded(index)) return { ready: true, show: [index] };
+    // Only worth loading as a stand-in while its finer tiles are missing.
+    request.push({ index, depth, distance });
     return { ready: false, show };
   };
 

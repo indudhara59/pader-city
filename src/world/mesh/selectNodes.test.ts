@@ -76,6 +76,12 @@ describe('selectNodes', () => {
     expect(result.request.map((r) => r.index)).toEqual([3]);
   });
 
+  it('does not load the coarse tile as a stand-in when the fine tiles are in', () => {
+    const result = selectNodes(0, lookup, loadedSet(2, 3), view(0));
+    expect(result.show.sort()).toEqual([2, 3]);
+    expect(result.request).toEqual([]);
+  });
+
   it('draws what it has when even the coarse tile is missing', () => {
     const result = selectNodes(0, lookup, loadedSet(2), view(0));
     expect(result.show).toEqual([2]);

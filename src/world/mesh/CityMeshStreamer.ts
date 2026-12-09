@@ -34,8 +34,8 @@ export const MESH_STREAMING = {
   /** A failed tile is tried again after this many seconds. */
   retryDelay: 10,
   quality: {
-    high: { detail: 0.6, maxTextureSize: 1024, memoryBudget: 384 * 2 ** 20 },
-    low: { detail: 0.35, maxTextureSize: 512, memoryBudget: 192 * 2 ** 20 },
+    high: { detail: 0.45, maxTextureSize: 1024, memoryBudget: 256 * 2 ** 20 },
+    low: { detail: 0.28, maxTextureSize: 512, memoryBudget: 128 * 2 ** 20 },
   },
 } as const;
 
@@ -268,10 +268,15 @@ export class CityMeshStreamer implements GameSystem {
     this.sinceCheck = Infinity; // re-select right away so the tile shows up
   }
 
+  /**
+   * Drop the least recently used tiles once over budget. Tiles the current
+   * view still passes through (shown or possible stand-ins) are kept, so the
+   * cache can go over budget rather than reload them right away.
+   */
   private evict(budget: number): void {
     if (this.bytes <= budget) return;
     const candidates = [...this.tiles.values()]
-      .filter((tile) => !this.shown.has(tile.index))
+      .filter((tile) => tile.lastUsed < this.clock && !this.shown.has(tile.index))
       .sort((a, b) => a.lastUsed - b.lastUsed);
     for (const tile of candidates) {
       if (this.bytes <= budget) break;
