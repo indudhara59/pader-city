@@ -27,8 +27,10 @@ import { formatClock, WEATHER_KINDS, type WeatherKind } from './world/atmosphere
 import { CityStreamer } from './world/CityStreamer';
 import { Environment } from './world/Environment';
 import { Rain } from './world/Rain';
+import { StreetFurniture } from './world/StreetFurniture';
 import { StreetLights } from './world/StreetLights';
-import type { MapManifest, RoadNetwork } from './world/mapFormat';
+import { Trees } from './world/Trees';
+import type { MapFeatures, MapManifest, RoadNetwork } from './world/mapFormat';
 
 /** Where the player starts: the paved square south of the cathedral (local east/north metres, heading in degrees). */
 const SPAWN = { east: 8, north: -42, heading: 0 };
@@ -458,6 +460,15 @@ function bootstrap(): void {
       const slip = Math.abs(velocity.x * Math.cos(heading) - velocity.z * Math.sin(heading));
       return { ...base, driving: { speed: Math.abs(driving.speed), throttle: driving.input.throttle, slip } };
     };
+    if (manifest.features) {
+      startOverlay.setStatus('Planting trees…');
+      const response = await fetch(`/assets/map/${manifest.features}`);
+      if (response.ok) {
+        const features = (await response.json()) as MapFeatures;
+        game.addSystem(new Trees(game.scene, game.camera, features, parts.physics));
+        new StreetFurniture(game.scene, features, parts.physics);
+      }
+    }
     startOverlay.setStatus('Bringing the streets to life…');
     const { traffic, pedestrians } = await addPeople(game, city, network, parts, vehicles);
     status = () => {

@@ -83,7 +83,7 @@ export class CityMaterials {
         name: 'water',
         color: new Color(0x2f5252),
         normalMap: track(drawRipples(), false),
-        normalScale: new Vector2(0.35, 0.35),
+        normalScale: new Vector2(0.16, 0.16),
         roughness: 0.05,
         metalness: 0.1,
         ...overlay,
@@ -339,7 +339,7 @@ function drawPaving(): CanvasTexture {
   const s = size / n;
   for (let row = 0; row < n; row++) {
     for (let col = 0; col < n; col++) {
-      const v = 150 + Math.floor(random() * 30);
+      const v = 128 + Math.floor(random() * 28);
       ctx.fillStyle = `rgb(${v},${v - 4},${v - 10})`;
       ctx.fillRect(col * s + 1.5, row * s + 1.5, s - 3, s - 3);
     }
