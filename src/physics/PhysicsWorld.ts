@@ -8,8 +8,13 @@ export { RAPIER };
 export const GROUPS = {
   world: (0x0001 << 16) | 0xffff,
   player: (0x0002 << 16) | 0xffff,
-  /** Camera rays only hit static world geometry, never the player. */
+  vehicle: (0x0004 << 16) | 0xffff,
+  /** Rays that only hit static world geometry (the car chase camera, surface checks). */
   cameraRay: (0xffff << 16) | 0x0001,
+  /** On-foot camera rays also stop at cars, so the view never ends up inside one. */
+  followRay: (0xffff << 16) | 0x0005,
+  /** Wheel rays hit the world and other cars, not pedestrians. */
+  wheelRay: (0xffff << 16) | 0x0005,
 } as const;
 
 export interface RayHit {
