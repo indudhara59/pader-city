@@ -6,11 +6,17 @@ Walk, drive and explore a recreation of the real city centre — the Dom, the Ra
 Westernstraße, the Pader springs, the Hauptbahnhof and the university campus — built
 from open geodata.
 
-> Status: **Stage 6 — gameplay.** About 2.5 × 2 km of the city centre is
-> in the game: real terrain, 9,000+ buildings, roads, pavements, squares and water. You
-> explore it on foot or by car, among AI traffic and pedestrians, through a full day and
-> night cycle with changing weather and synthesised sound, among 3,500 trees, street
-> furniture and landmarks in stone — with missions, money, a minimap and a city map.
+> **Version 1.0.** About 2.5 × 2 km of Paderborn's city centre, built from open data: real
+> terrain, 9,000+ buildings, roads, squares, water and 3,500 trees. Explore on foot or by
+> car among AI traffic and pedestrians, through day, night and changing weather, and earn
+> money in four missions.
+
+|                                                            |                                                                            |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------- |
+| ![The Dom and the old town](docs/screenshots/dom.jpg)      | ![Night with glowing windows and street lamps](docs/screenshots/night.jpg) |
+| ![Driving past the Dom](docs/screenshots/driving.jpg)      | ![AI traffic](docs/screenshots/traffic.jpg)                                |
+| ![Rain](docs/screenshots/rain.jpg)                         | ![Photo hunt mission with minimap](docs/screenshots/mission.jpg)           |
+| ![Paderquellgebiet](docs/screenshots/paderquellgebiet.jpg) | ![City map](docs/screenshots/city-map.jpg)                                 |
 
 ## Play locally
 
@@ -245,6 +251,20 @@ browser. A yellow beam and minimap marker always show the current target.
 - The pause menu (**Esc**) pauses the world and sound, and has settings (volume, mouse
   sensitivity, graphics quality), controls and progress; settings are saved too.
 
+## Performance
+
+- **Fast start**: the shell (renderer, sky, menu, map streaming) loads first; the gameplay
+  code and the physics engine are a separate chunk that downloads while the first map
+  chunks stream in. Roads, trees, the character and physics load in parallel.
+- **Dynamic resolution**: if frames take longer than ~28 ms, the render resolution drops
+  in steps (down to 55 %) and climbs back when there is headroom.
+- **Quality setting**: _High_ has shadows and full sharpness; _Low_ turns shadows off and
+  renders at 1× pixel ratio. _Glow at night_ adds bloom around lamps, windows and car
+  lights after dusk (high quality only; skipped by day, when it would only cost time).
+- Instancing keeps lamps, trees and street furniture to a handful of draw calls; map
+  chunks, building colliders, traffic and pedestrians only exist near the player.
+- `?fixed-resolution` turns dynamic resolution off (useful for screenshots and testing).
+
 ## Roadmap
 
 | Stage | Branch                 | Goal                                                      | Status  |
@@ -257,7 +277,7 @@ browser. A yellow beam and minimap marker always show the current target.
 | 5a    | `stage-5a/day-weather` | Day/night cycle, weather, night lighting, sound           | ✅ Done |
 | 5b    | `stage-5b/details`     | Trees, road markings, landmark detail                     | ✅ Done |
 | 6     | `stage-6/gameplay`     | HUD, minimap, missions                                    | ✅ Done |
-| 7     | `stage-7/polish`       | Performance, menus, save/load                             | Planned |
+| 7     | `stage-7/polish`       | Performance, menus, save/load                             | ✅ Done |
 
 Each stage is developed on its own branch and merged into `main` when complete.
 
@@ -266,6 +286,11 @@ Each stage is developed on its own branch and merged into `main` when complete.
 The project deploys to Vercel as a static site. Import the repository at
 [vercel.com/new](https://vercel.com/new); the settings in `vercel.json` are picked up
 automatically and every push to `main` triggers a new deployment.
+
+Caching: the hashed JavaScript and CSS bundles are cached for a year; the map and
+character files keep their names between rebuilds, so they are cached for an hour (and
+served stale while revalidating for a week), which lets a rebuilt map reach players
+quickly.
 
 ## Data attribution
 

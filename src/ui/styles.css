@@ -436,3 +436,43 @@ body {
   padding-left: 18px;
   line-height: 1.7;
 }
+
+.settings input[type='checkbox'] {
+  justify-self: start;
+  width: 18px;
+  height: 18px;
+}
+
+.muted {
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+
+.credits {
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.credits a {
+  color: var(--ui-accent);
+}
+
+.reset-progress {
+  margin-top: 12px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.touch-note {
+  margin: 10px auto 0;
+  max-width: 320px;
+  font-size: 13px;
+  color: #ffd23f;
+}

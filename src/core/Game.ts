@@ -5,6 +5,7 @@ import { createRenderer } from './createRenderer';
 import { GameLoop } from './GameLoop';
 import type { GameSystem } from './GameSystem';
 import { Input } from './Input';
+import { RenderPipeline, type Quality } from './RenderPipeline';
 
 /**
  * Owns the renderer, scene, main camera and the list of systems, and drives
@@ -20,6 +21,8 @@ export class Game {
   /** While paused (menu open) the world stands still but keeps rendering. */
   paused = false;
 
+  readonly pipeline: RenderPipeline;
+
   private readonly systems: GameSystem[] = [];
   private readonly loop: GameLoop;
 
@@ -34,6 +37,7 @@ export class Game {
     );
 
     this.input = new Input(canvas);
+    this.pipeline = new RenderPipeline(this.renderer, this.scene, this.camera);
 
     this.loop = new GameLoop(CONFIG.loop.fixedStep, CONFIG.loop.maxSubSteps, {
       fixedUpdate: (dt) => {
@@ -47,7 +51,7 @@ export class Game {
         this.input.endFrame();
       },
       render: () => {
-        this.renderer.render(this.scene, this.camera);
+        this.pipeline.render();
       },
     });
 
@@ -65,6 +69,15 @@ export class Game {
     return system;
   }
 
+  setQuality(quality: Quality, glow: boolean): void {
+    this.pipeline.setQuality(quality, glow);
+  }
+
+  /** 0 by day, 1 at night (for night-only effects such as glow). */
+  setNight(night: number): void {
+    this.pipeline.setNight(night);
+  }
+
   start(): void {
     this.loop.start();
   }
@@ -80,6 +93,7 @@ export class Game {
     this.systems.length = 0;
     this.input.dispose();
     this.assets.dispose();
+    this.pipeline.dispose();
     this.renderer.dispose();
   }
 
@@ -88,7 +102,6 @@ export class Game {
     const height = window.innerHeight;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, CONFIG.render.maxPixelRatio));
-    this.renderer.setSize(width, height, false);
+    this.pipeline.resize();
   };
 }

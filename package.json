@@ -1,6 +1,6 @@
 {
   "name": "pader-city",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "A 3D open-world game set in Paderborn, Germany, running in the browser.",
   "license": "MIT",
