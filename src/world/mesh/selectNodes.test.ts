@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseLayerInfo, thresholdDiameter, type I3SNode } from './i3s';
+import { textureSizeFor } from './CityMeshStreamer';
 import { selectNodes, type SelectionView } from './selectNodes';
 
 /**
@@ -130,5 +131,14 @@ describe('i3s helpers', () => {
     };
     expect(parseLayerInfo(layer)).toMatchObject({ nodesPerPage: 64, rootIndex: 0, textureName: '0' });
     expect(() => parseLayerInfo({ ...layer, spatialReference: { wkid: 4326 } })).toThrow(/EPSG/);
+  });
+});
+
+describe('textureSizeFor', () => {
+  it('uses smaller textures for distant tiles', () => {
+    expect(textureSizeFor(50, 1024)).toBe(1024);
+    expect(textureSizeFor(300, 1024)).toBe(512);
+    expect(textureSizeFor(1000, 1024)).toBe(256);
+    expect(textureSizeFor(1000, 512)).toBe(256);
   });
 });

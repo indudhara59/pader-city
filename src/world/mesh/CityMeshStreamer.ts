@@ -3,6 +3,7 @@ import {
   BufferGeometry,
   DoubleSide,
   Group,
+  Fog,
   Mesh,
   MeshBasicMaterial,
   SRGBColorSpace,
@@ -23,7 +24,9 @@ export type MeshQuality = 'high' | 'low';
 
 export const MESH_STREAMING = {
   /** Tiles further away than this (metres) are not loaded; fog hides the edge. */
-  range: 2500,
+  range: 1500,
+  /** Extra distance loaded beyond the end of the fog. */
+  fogMargin: 150,
   /** Tiles bigger than this (bounding radius, metres) are never used as stand-ins. */
   maxFallbackRadius: 2500,
   maxConcurrentLoads: 8,
@@ -171,7 +174,7 @@ export class CityMeshStreamer implements GameSystem {
         up: this.origin.height + this.cameraPosition.y,
         focalPixels: viewportHeight / (2 * Math.tan(fov / 2)),
         detail: settings.detail,
-        range: MESH_STREAMING.range,
+        range: this.visibleRange(),
         maxFallbackRadius: MESH_STREAMING.maxFallbackRadius,
       },
     );
@@ -189,10 +192,17 @@ export class CityMeshStreamer implements GameSystem {
       const retryAt = this.failedUntil.get(request.index);
       if (retryAt !== undefined && this.clock < retryAt) continue;
       const node = source.node(request.index);
-      if (node) this.load(source, node, settings.maxTextureSize);
+      if (node) this.load(source, node, textureSizeFor(request.distance, settings.maxTextureSize));
     }
 
     this.evict(settings.memoryBudget);
+  }
+
+  /** Nothing past the end of the fog is visible, so nothing past it is loaded. */
+  private visibleRange(): number {
+    const fog = this.scene.fog;
+    const fogEnd = fog instanceof Fog ? fog.far + MESH_STREAMING.fogMargin : Infinity;
+    return Math.min(MESH_STREAMING.range, fogEnd);
   }
 
   private load(source: I3SNodeSource, node: I3SNode, maxTextureSize: number): void {
@@ -296,4 +306,14 @@ export class CityMeshStreamer implements GameSystem {
     tile.mesh.material.dispose();
     this.bytes -= tile.bytes;
   }
+}
+
+/**
+ * Texture size limit by distance: distant tiles cover few pixels on screen,
+ * so full-size photos would only cost memory.
+ */
+export function textureSizeFor(distance: number, max: number): number {
+  if (distance < 150) return max;
+  if (distance < 600) return Math.max(256, max / 2);
+  return Math.max(256, max / 4);
 }
