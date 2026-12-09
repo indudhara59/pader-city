@@ -476,3 +476,28 @@ body {
   font-size: 13px;
   color: #ffd23f;
 }
+
+/* Drag-to-look fallback when the browser refuses pointer lock. */
+.drag-look {
+  cursor: grab;
+}
+
+.drag-look:active {
+  cursor: grabbing;
+}
+
+.drag-note {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 32px));
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--ui-bg);
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
