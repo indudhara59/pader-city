@@ -9,6 +9,8 @@ export const GROUPS = {
   world: (0x0001 << 16) | 0xffff,
   player: (0x0002 << 16) | 0xffff,
   vehicle: (0x0004 << 16) | 0xffff,
+  /** Pedestrians only block the player on foot (cars are steered around them instead). */
+  pedestrian: (0x0008 << 16) | 0x0002,
   /** Rays that only hit static world geometry (the car chase camera, surface checks). */
   cameraRay: (0xffff << 16) | 0x0001,
   /** On-foot camera rays also stop at cars, so the view never ends up inside one. */
