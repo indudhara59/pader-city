@@ -1,4 +1,4 @@
-import { LoadingManager } from 'three';
+import { LoadingManager, SRGBColorSpace, TextureLoader, type Texture } from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -18,12 +18,14 @@ export interface LoadProgress {
 export class AssetLoader {
   readonly manager = new LoadingManager();
   private readonly gltfLoader: GLTFLoader;
+  private readonly textureLoader: TextureLoader;
   private readonly gltfCache = new Map<string, Promise<GLTF>>();
   private readonly progressListeners = new Set<(progress: LoadProgress) => void>();
 
   constructor() {
     this.gltfLoader = new GLTFLoader(this.manager);
     this.gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+    this.textureLoader = new TextureLoader(this.manager);
 
     this.manager.onProgress = (url, loaded, total) => {
       for (const listener of this.progressListeners) listener({ url, loaded, total });
@@ -39,6 +41,18 @@ export class AssetLoader {
       this.gltfCache.set(url, pending);
     }
     return pending;
+  }
+
+  /** Load a glTF without caching it; for streamed content that is disposed again later. */
+  loadGLTFUncached(url: string): Promise<GLTF> {
+    return this.gltfLoader.loadAsync(url);
+  }
+
+  /** Load a colour texture (sRGB). Not cached. */
+  async loadColorTexture(url: string): Promise<Texture> {
+    const texture = await this.textureLoader.loadAsync(url);
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
   }
 
   onProgress(listener: (progress: LoadProgress) => void): () => void {

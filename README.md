@@ -6,8 +6,9 @@ Walk, drive and explore a recreation of the real city centre — the Dom, the Ra
 Westernstraße, the Pader springs, the Hauptbahnhof and the university campus — built
 from open geodata.
 
-> Status: **Stage 0 — project setup.** The current build is a test world used to tune
-> rendering and controls before the real map is imported.
+> Status: **Stage 1 — real Paderborn.** About 2.5 × 2 km of the city centre is in the
+> game: real terrain, 9,000+ buildings, roads, pavements, squares and water, explored
+> with a free camera. The playable character arrives in Stage 2.
 
 ## Play locally
 
@@ -20,7 +21,7 @@ npm run dev
 
 Open the printed URL (usually http://localhost:5173) and click to play.
 
-### Controls (test world)
+### Controls (free camera)
 
 | Input       | Action                   |
 | ----------- | ------------------------ |
@@ -66,8 +67,8 @@ src/
   ai/        traffic and pedestrians
   ui/        HUD, menus, overlays
   debug/     developer tools (free-fly camera)
-public/assets/  compressed models and textures
-tools/          map data import scripts
+public/assets/map/  generated map data (see "The map")
+tools/map/          map data pipeline
 ```
 
 ### Engine design
@@ -78,6 +79,34 @@ tools/          map data import scripts
   `GameSystem` with optional `fixedUpdate`, `update` and `dispose` hooks.
 - **Streaming assets.** The city will be split into compressed glTF chunks that load as
   the player moves, keeping the first load small.
+
+## The map
+
+The city is generated from open data by the pipeline in `tools/map`:
+
+| Data                                 | Source                       | Used for                          |
+| ------------------------------------ | ---------------------------- | --------------------------------- |
+| 3D building models (LoD2, CityGML)   | Geobasis NRW                 | Walls and roofs of every building |
+| Digital terrain model (1 m, GeoTIFF) | Geobasis NRW                 | Ground shape                      |
+| Digital orthophotos (WMS)            | Geobasis NRW                 | Ground texture                    |
+| Roads, footways, squares, water      | OpenStreetMap (Overpass API) | Road surfaces, water, road graph  |
+
+`npm run map:fetch` downloads the sources into `tools/data/raw/` (git-ignored) and
+`npm run map:build` writes the game assets to `public/assets/map/`:
+
+- `manifest.json` — map origin, bounds and the list of 250 m chunks
+- `terrain/heights.bin.gz` — 2 m height grid of the whole area
+- `chunks/*.glb` — buildings, roads and water per chunk (meshopt-compressed glTF)
+- `ortho/*.jpg` — aerial photo per chunk
+- `roads.json` — road network graph for traffic and navigation (Stage 4)
+
+The **Build map data** GitHub Actions workflow runs the same two steps and commits the
+result. It starts automatically when `tools/map` changes and can be started by hand from
+the Actions tab. The area and resolutions are set in `tools/map/config.ts`.
+
+In the game, `CityStreamer` loads the chunks within 700 m of the camera, builds the
+ground from the height grid, and replaces the placeholder materials with procedural
+facade, roof, asphalt, paving and water materials.
 
 ## Roadmap
 
@@ -102,7 +131,7 @@ automatically and every push to `main` triggers a new deployment.
 
 ## Data attribution
 
-Map data used from Stage 1 onwards:
+Map data:
 
 - © OpenStreetMap contributors, available under the Open Database License (ODbL)
 - Geobasis NRW, available under the Data licence Germany – Zero – Version 2.0

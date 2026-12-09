@@ -6,7 +6,10 @@ import type { Input } from '../core/Input';
  */
 export class StartOverlay {
   private readonly element: HTMLDivElement;
+  private readonly button: HTMLButtonElement;
+  private readonly status: HTMLParagraphElement;
   private readonly unsubscribe: () => void;
+  private ready = false;
 
   constructor(parent: HTMLElement, input: Input) {
     this.element = document.createElement('div');
@@ -15,7 +18,8 @@ export class StartOverlay {
       <div class="start-card">
         <h1>Pader<span>City</span></h1>
         <p class="tagline">An open world set in Paderborn</p>
-        <button type="button" class="start-button">Click to play</button>
+        <button type="button" class="start-button" disabled>Loading…</button>
+        <p class="load-status" role="status"></p>
         <dl class="controls">
           <dt>Mouse</dt><dd>Look around</dd>
           <dt>W A S D</dt><dd>Move</dd>
@@ -25,18 +29,35 @@ export class StartOverlay {
           <dt>F3</dt><dd>Toggle stats</dd>
           <dt>Esc</dt><dd>Pause</dd>
         </dl>
-        <p class="build-note">Stage 0 · test world</p>
+        <p class="build-note">Stage 1 · free camera</p>
       </div>`;
     parent.appendChild(this.element);
 
+    const button = this.element.querySelector<HTMLButtonElement>('.start-button');
+    const status = this.element.querySelector<HTMLParagraphElement>('.load-status');
+    if (!button || !status) throw new Error('Start overlay markup is incomplete');
+    this.button = button;
+    this.status = status;
+
     this.element.addEventListener('click', () => {
-      input.requestPointerLock();
+      if (this.ready) input.requestPointerLock();
     });
     this.unsubscribe = input.onPointerLockChanged((locked) => {
       this.element.classList.toggle('hidden', locked);
-      const button = this.element.querySelector('.start-button');
-      if (button) button.textContent = locked ? 'Click to play' : 'Click to resume';
+      if (!locked) this.button.textContent = 'Click to resume';
     });
+  }
+
+  /** Progress or status line under the button. */
+  setStatus(text: string): void {
+    this.status.textContent = text;
+  }
+
+  /** Enable starting the game. */
+  setReady(label = 'Click to play'): void {
+    this.ready = true;
+    this.button.disabled = false;
+    this.button.textContent = label;
   }
 
   dispose(): void {

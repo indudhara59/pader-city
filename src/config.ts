@@ -30,11 +30,16 @@ export const CONFIG = {
     lookSensitivity: 0.0022,
     /** Higher = snappier movement, lower = smoother/floatier. */
     damping: 10,
+    /** Minimum eye height above the terrain, in metres. */
+    minHeightAboveGround: 1.7,
   },
   world: {
     /** Sun direction expressed as elevation/azimuth in degrees. */
     sunElevation: 28,
     sunAzimuth: 300,
-    groundSize: 4000,
+    groundSize: 8000,
+    /** Linear fog range in metres; hides where map streaming ends. */
+    fogNear: 250,
+    fogFar: 1300,
   },
 } as const;

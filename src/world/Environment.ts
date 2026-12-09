@@ -1,13 +1,10 @@
 import {
-  BoxGeometry,
   CanvasTexture,
   Color,
   DirectionalLight,
   Fog,
   HemisphereLight,
-  InstancedMesh,
   MathUtils,
-  Matrix4,
   Mesh,
   MeshStandardMaterial,
   Object3D,
@@ -26,22 +23,12 @@ import { CONFIG } from '../config';
 import type { GameSystem } from '../core/GameSystem';
 import { createRandom } from '../core/random';
 
-/** Placeholder city layout; replaced by real Paderborn data in Stage 1. */
-const CITY = {
-  halfExtent: 420,
-  blockSize: 64,
-  roadWidth: 14,
-  sidewalkHeight: 0.15,
-  seed: 1036, // Paderborn received city rights around 1036.
-} as const;
-
 /**
- * Stage 0 test world: physically based sky, sun with shadows, image-based
- * ambient light, a ground plane and a procedural block city to check scale,
- * lighting and performance before real map data is imported.
+ * Sky, sun, ambient light, fog and a large ground plane that extends the
+ * landscape beyond the edge of the streamed map.
  */
-export class TestEnvironment implements GameSystem {
-  readonly name = 'test-environment';
+export class Environment implements GameSystem {
+  readonly name = 'environment';
 
   private readonly root = new Object3D();
   private readonly sun: DirectionalLight;
@@ -49,6 +36,7 @@ export class TestEnvironment implements GameSystem {
   private readonly lookAhead = new Vector3();
   private readonly disposables: { dispose(): void }[] = [];
   private envMap: Texture | undefined;
+  private ground: Mesh | undefined;
 
   constructor(
     private readonly scene: Scene,
@@ -67,7 +55,11 @@ export class TestEnvironment implements GameSystem {
     this.createSky();
     this.sun = this.createLights();
     this.createGround();
-    this.createBlockCity();
+  }
+
+  /** Put the surrounding ground plane just below the lowest point of the map. */
+  setGroundLevel(y: number): void {
+    if (this.ground) this.ground.position.y = y;
   }
 
   /** Move the shadow area with the camera so shadows work anywhere in the world. */
@@ -122,11 +114,11 @@ export class TestEnvironment implements GameSystem {
     this.scene.environment = this.envMap;
     // The baked sky is very bright; at full strength it flattens the sun's
     // direct light and washes out shadows.
-    this.scene.environmentIntensity = 0.3;
+    this.scene.environmentIntensity = 0.4;
     skyCopy.geometry.dispose();
     pmrem.dispose();
 
-    this.scene.fog = new Fog(new Color(0xa9b8c6), 300, CONFIG.camera.far * 0.6);
+    this.scene.fog = new Fog(new Color(0xa9b8c6), CONFIG.world.fogNear, CONFIG.world.fogFar);
   }
 
   private createLights(): DirectionalLight {
@@ -152,127 +144,18 @@ export class TestEnvironment implements GameSystem {
   private createGround(): void {
     const size = CONFIG.world.groundSize;
     const tileMetres = 10;
-
-    const grassTexture = makeGridTexture('#5d7347', '#53683f', this.renderer);
-    grassTexture.repeat.set(size / tileMetres, size / tileMetres);
+    const texture = makeGridTexture('#5f6f4b', '#5a6a47', this.renderer);
+    texture.repeat.set(size / tileMetres, size / tileMetres);
     const ground = new Mesh(
       new PlaneGeometry(size, size),
-      new MeshStandardMaterial({ map: grassTexture, roughness: 0.95 }),
+      new MeshStandardMaterial({ map: texture, roughness: 0.95 }),
     );
+    ground.name = 'OuterGround';
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     this.root.add(ground);
-
-    const citySize = CITY.halfExtent * 2;
-    const asphaltTexture = makeGridTexture('#3b3d40', '#34363a', this.renderer);
-    asphaltTexture.repeat.set(citySize / tileMetres, citySize / tileMetres);
-    const asphalt = new Mesh(
-      new PlaneGeometry(citySize, citySize),
-      new MeshStandardMaterial({ map: asphaltTexture, roughness: 0.85 }),
-    );
-    asphalt.rotation.x = -Math.PI / 2;
-    asphalt.position.y = 0.02;
-    asphalt.receiveShadow = true;
-    this.root.add(asphalt);
-
-    this.disposables.push(
-      ground.geometry,
-      ground.material,
-      grassTexture,
-      asphalt.geometry,
-      asphalt.material,
-      asphaltTexture,
-    );
-  }
-
-  /**
-   * Low-rise blocks (Paderborn's centre is mostly 3–6 storeys) plus one tall
-   * landmark at the origin to give a sense of scale. Instancing keeps this to
-   * two draw calls regardless of building count.
-   */
-  private createBlockCity(): void {
-    const random = createRandom(CITY.seed);
-    const unitBox = new BoxGeometry(1, 1, 1);
-    unitBox.translate(0, 0.5, 0); // pivot at the base so scale.y = height
-
-    const plots: { x: number; z: number; w: number; d: number; h: number }[] = [];
-    const sidewalks: { x: number; z: number; size: number }[] = [];
-
-    const step = CITY.blockSize + CITY.roadWidth;
-    const blocksPerSide = Math.floor((CITY.halfExtent * 2) / step);
-    const start = -((blocksPerSide - 1) * step) / 2;
-
-    for (let i = 0; i < blocksPerSide; i++) {
-      for (let j = 0; j < blocksPerSide; j++) {
-        const cx = start + i * step;
-        const cz = start + j * step;
-        sidewalks.push({ x: cx, z: cz, size: CITY.blockSize });
-
-        // Keep a plaza free around the landmark.
-        if (Math.hypot(cx, cz) < step * 0.75) continue;
-
-        const inner = CITY.blockSize - 8;
-        const split = random() < 0.5 ? 1 : 2;
-        const cell = inner / split;
-        for (let a = 0; a < split; a++) {
-          for (let b = 0; b < split; b++) {
-            if (random() < 0.12) continue; // occasional courtyard / empty lot
-            const w = cell * (0.7 + random() * 0.28);
-            const d = cell * (0.7 + random() * 0.28);
-            const h = 9 + Math.floor(random() * 5) * 3.2;
-            plots.push({
-              x: cx - inner / 2 + cell * (a + 0.5),
-              z: cz - inner / 2 + cell * (b + 0.5),
-              w,
-              d,
-              h,
-            });
-          }
-        }
-      }
-    }
-
-    // Landmark placeholder roughly the height of the cathedral tower.
-    plots.push({ x: 0, z: 0, w: 14, d: 14, h: 93 });
-
-    const matrix = new Matrix4();
-    const position = new Vector3();
-    const scale = new Vector3();
-    const identity = new Object3D().quaternion;
-    const colour = new Color();
-    const facadePalette = [0xd9cfc1, 0xc9b8a3, 0xe6e1d6, 0xb7a58f, 0xd6c3a5, 0xa9a39a];
-
-    const buildings = new InstancedMesh(
-      unitBox,
-      new MeshStandardMaterial({ roughness: 0.82, metalness: 0 }),
-      plots.length,
-    );
-    plots.forEach((plot, index) => {
-      position.set(plot.x, CITY.sidewalkHeight, plot.z);
-      scale.set(plot.w, plot.h, plot.d);
-      buildings.setMatrixAt(index, matrix.compose(position, identity, scale));
-      const base = facadePalette[Math.floor(random() * facadePalette.length)] ?? 0xd9cfc1;
-      buildings.setColorAt(index, colour.setHex(base).offsetHSL(0, 0, (random() - 0.5) * 0.06));
-    });
-    buildings.castShadow = true;
-    buildings.receiveShadow = true;
-    buildings.computeBoundingSphere();
-
-    const kerbs = new InstancedMesh(
-      unitBox,
-      new MeshStandardMaterial({ color: 0x9a9893, roughness: 0.9 }),
-      sidewalks.length,
-    );
-    sidewalks.forEach((walk, index) => {
-      position.set(walk.x, 0, walk.z);
-      scale.set(walk.size, CITY.sidewalkHeight, walk.size);
-      kerbs.setMatrixAt(index, matrix.compose(position, identity, scale));
-    });
-    kerbs.receiveShadow = true;
-    kerbs.computeBoundingSphere();
-
-    this.root.add(kerbs, buildings);
-    this.disposables.push(unitBox, buildings.material, kerbs.material, buildings, kerbs);
+    this.ground = ground;
+    this.disposables.push(ground.geometry, ground.material, texture);
   }
 }
 
@@ -281,7 +164,7 @@ function setUniform(uniforms: Record<string, { value: unknown }>, key: string, v
   if (uniform) uniform.value = value;
 }
 
-/** Procedural tiling texture: a base colour with a subtle 1-tile border grid and noise. */
+/** Procedural tiling texture: a base colour with noise and a faint tile border. */
 function makeGridTexture(base: string, line: string, renderer: WebGLRenderer): CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');

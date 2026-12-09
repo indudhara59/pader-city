@@ -1,0 +1,675 @@
+{
+  "version": 1,
+  "name": "Paderborn – Innenstadt",
+  "crs": "EPSG:25832",
+  "origin": {
+    "easting": 483100,
+    "northing": 5729770,
+    "height": 119.05
+  },
+  "bounds": {
+    "minEast": -1250,
+    "maxEast": 1250,
+    "minNorth": -1500,
+    "maxNorth": 500
+  },
+  "chunkSize": 250,
+  "terrain": {
+    "file": "terrain/heights.bin.gz",
+    "spacing": 2,
+    "columns": 1251,
+    "rows": 1001,
+    "minEast": -1250,
+    "minNorth": -1500,
+    "minHeight": -14.72,
+    "maxHeight": 56.37
+  },
+  "chunks": [
+    {
+      "id": "-5_-6",
+      "i": -5,
+      "j": -6,
+      "mesh": "chunks/-5_-6.glb",
+      "ortho": "ortho/-5_-6.jpg",
+      "buildings": 148
+    },
+    {
+      "id": "-4_-6",
+      "i": -4,
+      "j": -6,
+      "mesh": "chunks/-4_-6.glb",
+      "ortho": "ortho/-4_-6.jpg",
+      "buildings": 175
+    },
+    {
+      "id": "-3_-6",
+      "i": -3,
+      "j": -6,
+      "mesh": "chunks/-3_-6.glb",
+      "ortho": "ortho/-3_-6.jpg",
+      "buildings": 119
+    },
+    {
+      "id": "-2_-6",
+      "i": -2,
+      "j": -6,
+      "mesh": "chunks/-2_-6.glb",
+      "ortho": "ortho/-2_-6.jpg",
+      "buildings": 165
+    },
+    {
+      "id": "-1_-6",
+      "i": -1,
+      "j": -6,
+      "mesh": "chunks/-1_-6.glb",
+      "ortho": "ortho/-1_-6.jpg",
+      "buildings": 187
+    },
+    {
+      "id": "0_-6",
+      "i": 0,
+      "j": -6,
+      "mesh": "chunks/0_-6.glb",
+      "ortho": "ortho/0_-6.jpg",
+      "buildings": 127
+    },
+    {
+      "id": "1_-6",
+      "i": 1,
+      "j": -6,
+      "mesh": "chunks/1_-6.glb",
+      "ortho": "ortho/1_-6.jpg",
+      "buildings": 145
+    },
+    {
+      "id": "2_-6",
+      "i": 2,
+      "j": -6,
+      "mesh": "chunks/2_-6.glb",
+      "ortho": "ortho/2_-6.jpg",
+      "buildings": 87
+    },
+    {
+      "id": "3_-6",
+      "i": 3,
+      "j": -6,
+      "mesh": "chunks/3_-6.glb",
+      "ortho": "ortho/3_-6.jpg",
+      "buildings": 20
+    },
+    {
+      "id": "4_-6",
+      "i": 4,
+      "j": -6,
+      "mesh": "chunks/4_-6.glb",
+      "ortho": "ortho/4_-6.jpg",
+      "buildings": 10
+    },
+    {
+      "id": "-5_-5",
+      "i": -5,
+      "j": -5,
+      "mesh": "chunks/-5_-5.glb",
+      "ortho": "ortho/-5_-5.jpg",
+      "buildings": 186
+    },
+    {
+      "id": "-4_-5",
+      "i": -4,
+      "j": -5,
+      "mesh": "chunks/-4_-5.glb",
+      "ortho": "ortho/-4_-5.jpg",
+      "buildings": 117
+    },
+    {
+      "id": "-3_-5",
+      "i": -3,
+      "j": -5,
+      "mesh": "chunks/-3_-5.glb",
+      "ortho": "ortho/-3_-5.jpg",
+      "buildings": 143
+    },
+    {
+      "id": "-2_-5",
+      "i": -2,
+      "j": -5,
+      "mesh": "chunks/-2_-5.glb",
+      "ortho": "ortho/-2_-5.jpg",
+      "buildings": 172
+    },
+    {
+      "id": "-1_-5",
+      "i": -1,
+      "j": -5,
+      "mesh": "chunks/-1_-5.glb",
+      "ortho": "ortho/-1_-5.jpg",
+      "buildings": 183
+    },
+    {
+      "id": "0_-5",
+      "i": 0,
+      "j": -5,
+      "mesh": "chunks/0_-5.glb",
+      "ortho": "ortho/0_-5.jpg",
+      "buildings": 167
+    },
+    {
+      "id": "1_-5",
+      "i": 1,
+      "j": -5,
+      "mesh": "chunks/1_-5.glb",
+      "ortho": "ortho/1_-5.jpg",
+      "buildings": 134
+    },
+    {
+      "id": "2_-5",
+      "i": 2,
+      "j": -5,
+      "mesh": "chunks/2_-5.glb",
+      "ortho": "ortho/2_-5.jpg",
+      "buildings": 34
+    },
+    {
+      "id": "3_-5",
+      "i": 3,
+      "j": -5,
+      "mesh": "chunks/3_-5.glb",
+      "ortho": "ortho/3_-5.jpg",
+      "buildings": 56
+    },
+    {
+      "id": "4_-5",
+      "i": 4,
+      "j": -5,
+      "mesh": "chunks/4_-5.glb",
+      "ortho": "ortho/4_-5.jpg",
+      "buildings": 27
+    },
+    {
+      "id": "-5_-4",
+      "i": -5,
+      "j": -4,
+      "mesh": "chunks/-5_-4.glb",
+      "ortho": "ortho/-5_-4.jpg",
+      "buildings": 148
+    },
+    {
+      "id": "-4_-4",
+      "i": -4,
+      "j": -4,
+      "mesh": "chunks/-4_-4.glb",
+      "ortho": "ortho/-4_-4.jpg",
+      "buildings": 164
+    },
+    {
+      "id": "-3_-4",
+      "i": -3,
+      "j": -4,
+      "mesh": "chunks/-3_-4.glb",
+      "ortho": "ortho/-3_-4.jpg",
+      "buildings": 85
+    },
+    {
+      "id": "-2_-4",
+      "i": -2,
+      "j": -4,
+      "mesh": "chunks/-2_-4.glb",
+      "ortho": "ortho/-2_-4.jpg",
+      "buildings": 158
+    },
+    {
+      "id": "-1_-4",
+      "i": -1,
+      "j": -4,
+      "mesh": "chunks/-1_-4.glb",
+      "ortho": "ortho/-1_-4.jpg",
+      "buildings": 161
+    },
+    {
+      "id": "0_-4",
+      "i": 0,
+      "j": -4,
+      "mesh": "chunks/0_-4.glb",
+      "ortho": "ortho/0_-4.jpg",
+      "buildings": 173
+    },
+    {
+      "id": "1_-4",
+      "i": 1,
+      "j": -4,
+      "mesh": "chunks/1_-4.glb",
+      "ortho": "ortho/1_-4.jpg",
+      "buildings": 86
+    },
+    {
+      "id": "2_-4",
+      "i": 2,
+      "j": -4,
+      "mesh": "chunks/2_-4.glb",
+      "ortho": "ortho/2_-4.jpg",
+      "buildings": 127
+    },
+    {
+      "id": "3_-4",
+      "i": 3,
+      "j": -4,
+      "mesh": "chunks/3_-4.glb",
+      "ortho": "ortho/3_-4.jpg",
+      "buildings": 121
+    },
+    {
+      "id": "4_-4",
+      "i": 4,
+      "j": -4,
+      "mesh": "chunks/4_-4.glb",
+      "ortho": "ortho/4_-4.jpg",
+      "buildings": 149
+    },
+    {
+      "id": "-5_-3",
+      "i": -5,
+      "j": -3,
+      "mesh": "chunks/-5_-3.glb",
+      "ortho": "ortho/-5_-3.jpg",
+      "buildings": 29
+    },
+    {
+      "id": "-4_-3",
+      "i": -4,
+      "j": -3,
+      "mesh": "chunks/-4_-3.glb",
+      "ortho": "ortho/-4_-3.jpg",
+      "buildings": 64
+    },
+    {
+      "id": "-3_-3",
+      "i": -3,
+      "j": -3,
+      "mesh": "chunks/-3_-3.glb",
+      "ortho": "ortho/-3_-3.jpg",
+      "buildings": 188
+    },
+    {
+      "id": "-2_-3",
+      "i": -2,
+      "j": -3,
+      "mesh": "chunks/-2_-3.glb",
+      "ortho": "ortho/-2_-3.jpg",
+      "buildings": 174
+    },
+    {
+      "id": "-1_-3",
+      "i": -1,
+      "j": -3,
+      "mesh": "chunks/-1_-3.glb",
+      "ortho": "ortho/-1_-3.jpg",
+      "buildings": 117
+    },
+    {
+      "id": "0_-3",
+      "i": 0,
+      "j": -3,
+      "mesh": "chunks/0_-3.glb",
+      "ortho": "ortho/0_-3.jpg",
+      "buildings": 71
+    },
+    {
+      "id": "1_-3",
+      "i": 1,
+      "j": -3,
+      "mesh": "chunks/1_-3.glb",
+      "ortho": "ortho/1_-3.jpg",
+      "buildings": 94
+    },
+    {
+      "id": "2_-3",
+      "i": 2,
+      "j": -3,
+      "mesh": "chunks/2_-3.glb",
+      "ortho": "ortho/2_-3.jpg",
+      "buildings": 129
+    },
+    {
+      "id": "3_-3",
+      "i": 3,
+      "j": -3,
+      "mesh": "chunks/3_-3.glb",
+      "ortho": "ortho/3_-3.jpg",
+      "buildings": 126
+    },
+    {
+      "id": "4_-3",
+      "i": 4,
+      "j": -3,
+      "mesh": "chunks/4_-3.glb",
+      "ortho": "ortho/4_-3.jpg",
+      "buildings": 146
+    },
+    {
+      "id": "-5_-2",
+      "i": -5,
+      "j": -2,
+      "mesh": "chunks/-5_-2.glb",
+      "ortho": "ortho/-5_-2.jpg",
+      "buildings": 64
+    },
+    {
+      "id": "-4_-2",
+      "i": -4,
+      "j": -2,
+      "mesh": "chunks/-4_-2.glb",
+      "ortho": "ortho/-4_-2.jpg",
+      "buildings": 121
+    },
+    {
+      "id": "-3_-2",
+      "i": -3,
+      "j": -2,
+      "mesh": "chunks/-3_-2.glb",
+      "ortho": "ortho/-3_-2.jpg",
+      "buildings": 121
+    },
+    {
+      "id": "-2_-2",
+      "i": -2,
+      "j": -2,
+      "mesh": "chunks/-2_-2.glb",
+      "ortho": "ortho/-2_-2.jpg",
+      "buildings": 137
+    },
+    {
+      "id": "-1_-2",
+      "i": -1,
+      "j": -2,
+      "mesh": "chunks/-1_-2.glb",
+      "ortho": "ortho/-1_-2.jpg",
+      "buildings": 84
+    },
+    {
+      "id": "0_-2",
+      "i": 0,
+      "j": -2,
+      "mesh": "chunks/0_-2.glb",
+      "ortho": "ortho/0_-2.jpg",
+      "buildings": 61
+    },
+    {
+      "id": "1_-2",
+      "i": 1,
+      "j": -2,
+      "mesh": "chunks/1_-2.glb",
+      "ortho": "ortho/1_-2.jpg",
+      "buildings": 35
+    },
+    {
+      "id": "2_-2",
+      "i": 2,
+      "j": -2,
+      "mesh": "chunks/2_-2.glb",
+      "ortho": "ortho/2_-2.jpg",
+      "buildings": 119
+    },
+    {
+      "id": "3_-2",
+      "i": 3,
+      "j": -2,
+      "mesh": "chunks/3_-2.glb",
+      "ortho": "ortho/3_-2.jpg",
+      "buildings": 159
+    },
+    {
+      "id": "4_-2",
+      "i": 4,
+      "j": -2,
+      "mesh": "chunks/4_-2.glb",
+      "ortho": "ortho/4_-2.jpg",
+      "buildings": 141
+    },
+    {
+      "id": "-5_-1",
+      "i": -5,
+      "j": -1,
+      "mesh": "chunks/-5_-1.glb",
+      "ortho": "ortho/-5_-1.jpg",
+      "buildings": 81
+    },
+    {
+      "id": "-4_-1",
+      "i": -4,
+      "j": -1,
+      "mesh": "chunks/-4_-1.glb",
+      "ortho": "ortho/-4_-1.jpg",
+      "buildings": 198
+    },
+    {
+      "id": "-3_-1",
+      "i": -3,
+      "j": -1,
+      "mesh": "chunks/-3_-1.glb",
+      "ortho": "ortho/-3_-1.jpg",
+      "buildings": 117
+    },
+    {
+      "id": "-2_-1",
+      "i": -2,
+      "j": -1,
+      "mesh": "chunks/-2_-1.glb",
+      "ortho": "ortho/-2_-1.jpg",
+      "buildings": 123
+    },
+    {
+      "id": "-1_-1",
+      "i": -1,
+      "j": -1,
+      "mesh": "chunks/-1_-1.glb",
+      "ortho": "ortho/-1_-1.jpg",
+      "buildings": 114
+    },
+    {
+      "id": "0_-1",
+      "i": 0,
+      "j": -1,
+      "mesh": "chunks/0_-1.glb",
+      "ortho": "ortho/0_-1.jpg",
+      "buildings": 115
+    },
+    {
+      "id": "1_-1",
+      "i": 1,
+      "j": -1,
+      "mesh": "chunks/1_-1.glb",
+      "ortho": "ortho/1_-1.jpg",
+      "buildings": 87
+    },
+    {
+      "id": "2_-1",
+      "i": 2,
+      "j": -1,
+      "mesh": "chunks/2_-1.glb",
+      "ortho": "ortho/2_-1.jpg",
+      "buildings": 63
+    },
+    {
+      "id": "3_-1",
+      "i": 3,
+      "j": -1,
+      "mesh": "chunks/3_-1.glb",
+      "ortho": "ortho/3_-1.jpg",
+      "buildings": 13
+    },
+    {
+      "id": "4_-1",
+      "i": 4,
+      "j": -1,
+      "mesh": "chunks/4_-1.glb",
+      "ortho": "ortho/4_-1.jpg",
+      "buildings": 27
+    },
+    {
+      "id": "-5_0",
+      "i": -5,
+      "j": 0,
+      "mesh": "chunks/-5_0.glb",
+      "ortho": "ortho/-5_0.jpg",
+      "buildings": 65
+    },
+    {
+      "id": "-4_0",
+      "i": -4,
+      "j": 0,
+      "mesh": "chunks/-4_0.glb",
+      "ortho": "ortho/-4_0.jpg",
+      "buildings": 180
+    },
+    {
+      "id": "-3_0",
+      "i": -3,
+      "j": 0,
+      "mesh": "chunks/-3_0.glb",
+      "ortho": "ortho/-3_0.jpg",
+      "buildings": 132
+    },
+    {
+      "id": "-2_0",
+      "i": -2,
+      "j": 0,
+      "mesh": "chunks/-2_0.glb",
+      "ortho": "ortho/-2_0.jpg",
+      "buildings": 151
+    },
+    {
+      "id": "-1_0",
+      "i": -1,
+      "j": 0,
+      "mesh": "chunks/-1_0.glb",
+      "ortho": "ortho/-1_0.jpg",
+      "buildings": 84
+    },
+    {
+      "id": "0_0",
+      "i": 0,
+      "j": 0,
+      "mesh": "chunks/0_0.glb",
+      "ortho": "ortho/0_0.jpg",
+      "buildings": 65
+    },
+    {
+      "id": "1_0",
+      "i": 1,
+      "j": 0,
+      "mesh": "chunks/1_0.glb",
+      "ortho": "ortho/1_0.jpg",
+      "buildings": 114
+    },
+    {
+      "id": "2_0",
+      "i": 2,
+      "j": 0,
+      "mesh": "chunks/2_0.glb",
+      "ortho": "ortho/2_0.jpg",
+      "buildings": 44
+    },
+    {
+      "id": "3_0",
+      "i": 3,
+      "j": 0,
+      "mesh": "chunks/3_0.glb",
+      "ortho": "ortho/3_0.jpg",
+      "buildings": 56
+    },
+    {
+      "id": "4_0",
+      "i": 4,
+      "j": 0,
+      "mesh": "chunks/4_0.glb",
+      "ortho": "ortho/4_0.jpg",
+      "buildings": 76
+    },
+    {
+      "id": "-5_1",
+      "i": -5,
+      "j": 1,
+      "mesh": "chunks/-5_1.glb",
+      "ortho": "ortho/-5_1.jpg",
+      "buildings": 82
+    },
+    {
+      "id": "-4_1",
+      "i": -4,
+      "j": 1,
+      "mesh": "chunks/-4_1.glb",
+      "ortho": "ortho/-4_1.jpg",
+      "buildings": 125
+    },
+    {
+      "id": "-3_1",
+      "i": -3,
+      "j": 1,
+      "mesh": "chunks/-3_1.glb",
+      "ortho": "ortho/-3_1.jpg",
+      "buildings": 115
+    },
+    {
+      "id": "-2_1",
+      "i": -2,
+      "j": 1,
+      "mesh": "chunks/-2_1.glb",
+      "ortho": "ortho/-2_1.jpg",
+      "buildings": 74
+    },
+    {
+      "id": "-1_1",
+      "i": -1,
+      "j": 1,
+      "mesh": "chunks/-1_1.glb",
+      "ortho": "ortho/-1_1.jpg",
+      "buildings": 80
+    },
+    {
+      "id": "0_1",
+      "i": 0,
+      "j": 1,
+      "mesh": "chunks/0_1.glb",
+      "ortho": "ortho/0_1.jpg",
+      "buildings": 172
+    },
+    {
+      "id": "1_1",
+      "i": 1,
+      "j": 1,
+      "mesh": "chunks/1_1.glb",
+      "ortho": "ortho/1_1.jpg",
+      "buildings": 116
+    },
+    {
+      "id": "2_1",
+      "i": 2,
+      "j": 1,
+      "mesh": "chunks/2_1.glb",
+      "ortho": "ortho/2_1.jpg",
+      "buildings": 99
+    },
+    {
+      "id": "3_1",
+      "i": 3,
+      "j": 1,
+      "mesh": "chunks/3_1.glb",
+      "ortho": "ortho/3_1.jpg",
+      "buildings": 135
+    },
+    {
+      "id": "4_1",
+      "i": 4,
+      "j": 1,
+      "mesh": "chunks/4_1.glb",
+      "ortho": "ortho/4_1.jpg",
+      "buildings": 160
+    }
+  ],
+  "roads": "roads.json",
+  "attribution": [
+    "© OpenStreetMap contributors (ODbL)",
+    "Geobasis NRW (Datenlizenz Deutschland – Zero – 2.0)"
+  ],
+  "generatedAt": "2026-12-09T17:29:53.791Z"
+}
