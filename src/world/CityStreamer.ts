@@ -13,7 +13,7 @@ import {
 import type { AssetLoader } from '../core/AssetLoader';
 import type { GameSystem } from '../core/GameSystem';
 import { CityMaterials } from './cityMaterials';
-import { MAP_FORMAT_VERSION, type ChunkInfo, type MapManifest } from './mapFormat';
+import { MAP_BASE_URL, MAP_FORMAT_VERSION, mapAssetUrl, type ChunkInfo, type MapManifest } from './mapFormat';
 import { TerrainHeightfield } from './TerrainHeightfield';
 import { buildTerrainGeometry } from './terrainMesh';
 
@@ -27,6 +27,11 @@ export const STREAMING = {
   checkInterval: 0.25,
 } as const;
 
+/** Chunk mesh parts that make up buildings (cast shadows). */
+const BUILDING_PARTS = new Set(['wall', 'roof', 'stone', 'slate', 'wallplain']);
+/** Walls that the facade generator replaces close up. */
+const REPLACEABLE_WALLS = new Set(['wall', 'stone']);
+
 type ChunkState =
   | { status: 'loading'; cancelled: boolean }
   | {
@@ -35,6 +40,8 @@ type ChunkState =
       geometries: BufferGeometry[];
       textures: Texture[];
       materials: Material[];
+      /** Wall meshes that detailed facades can replace. */
+      walls: Mesh[];
     };
 
 export interface ChunkListener {
@@ -66,13 +73,15 @@ export class CityStreamer implements GameSystem {
   private sinceCheck = Infinity;
   private readonly progressListeners = new Set<(progress: StreamProgress) => void>();
   private readonly chunkListeners = new Set<ChunkListener>();
+  /** Chunks whose simple walls are replaced by detailed facades. */
+  private readonly hiddenWalls = new Set<string>();
 
   constructor(
     private readonly scene: Scene,
     renderer: WebGLRenderer,
     private readonly camera: Camera,
     private readonly assets: AssetLoader,
-    private readonly baseUrl = '/assets/map/',
+    private readonly baseUrl = MAP_BASE_URL,
   ) {
     this.root.name = 'City';
     this.scene.add(this.root);
@@ -81,16 +90,31 @@ export class CityStreamer implements GameSystem {
 
   /** Load the manifest and terrain. Must finish before chunks can stream. */
   async init(): Promise<MapManifest> {
-    const response = await fetch(`${this.baseUrl}manifest.json`);
+    // Always revalidated: it decides which build of the map files is used.
+    const response = await fetch(`${this.baseUrl}manifest.json`, { cache: 'no-cache' });
     if (!response.ok) throw new Error(`Map manifest not found (HTTP ${response.status})`);
     const manifest = (await response.json()) as MapManifest;
     if (manifest.version !== MAP_FORMAT_VERSION) {
       throw new Error(`Map format ${manifest.version} is not supported (expected ${MAP_FORMAT_VERSION})`);
     }
-    this.terrain = await TerrainHeightfield.load(`${this.baseUrl}${manifest.terrain.file}`, manifest.terrain);
+    this.terrain = await TerrainHeightfield.load(
+      mapAssetUrl(manifest, manifest.terrain.file, this.baseUrl),
+      manifest.terrain,
+    );
     this.manifest = manifest;
     this.sinceCheck = Infinity;
     return manifest;
+  }
+
+  /**
+   * Hide or show a chunk's simple LoD2 walls (where detailed facades take over).
+   * Roofs stay, and colliders are unaffected. Remembered for chunks that load later.
+   */
+  setChunkWallsHidden(chunkId: string, hidden: boolean): void {
+    if (hidden) this.hiddenWalls.add(chunkId);
+    else this.hiddenWalls.delete(chunkId);
+    const state = this.states.get(chunkId);
+    if (state?.status === 'loaded') for (const wall of state.walls) wall.visible = !hidden;
   }
 
   /** Apply time of day and weather to the city's materials. */
@@ -202,14 +226,15 @@ export class CityStreamer implements GameSystem {
     const geometries: BufferGeometry[] = [];
     const textures: Texture[] = [];
     const materials: Material[] = [];
+    const walls: Mesh[] = [];
     const group = new Group();
     group.name = `chunk ${chunk.id}`;
 
     try {
       const [ortho, gltf] = await Promise.all([
-        this.assets.loadColorTexture(`${this.baseUrl}${chunk.ortho}`),
+        this.assets.loadColorTexture(mapAssetUrl(manifest, chunk.ortho, this.baseUrl)),
         chunk.mesh
-          ? this.assets.loadGLTFUncached(`${this.baseUrl}${chunk.mesh}`)
+          ? this.assets.loadGLTFUncached(mapAssetUrl(manifest, chunk.mesh, this.baseUrl))
           : Promise.resolve(undefined),
       ]);
 
@@ -244,9 +269,12 @@ export class CityStreamer implements GameSystem {
           } else {
             materials.push(original);
           }
-          const isBuilding = original.name === 'wall' || original.name === 'roof';
-          mesh.castShadow = isBuilding;
+          mesh.castShadow = BUILDING_PARTS.has(original.name);
           mesh.receiveShadow = true;
+          if (REPLACEABLE_WALLS.has(original.name)) {
+            walls.push(mesh);
+            mesh.visible = !this.hiddenWalls.has(chunk.id);
+          }
         });
         group.add(gltf.scene);
       }
@@ -269,7 +297,7 @@ export class CityStreamer implements GameSystem {
 
     this.root.add(group);
     group.updateMatrixWorld(true);
-    this.states.set(chunk.id, { status: 'loaded', group, geometries, textures, materials });
+    this.states.set(chunk.id, { status: 'loaded', group, geometries, textures, materials, walls });
     for (const listener of this.chunkListeners) listener.loaded(chunk, group);
     this.sinceCheck = Infinity; // start the next loads right away
   }

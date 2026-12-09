@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
+    "earcut": "^3.2.4",
     "three": "^0.187.0"
   },
   "devDependencies": {
@@ -35,7 +36,6 @@
     "@types/node": "^26.6.11",
     "@types/proj4": "^2.5.6",
     "@types/three": "^0.187.0",
-    "earcut": "^3.2.4",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "geotiff": "^3.0.5",

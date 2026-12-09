@@ -12,6 +12,7 @@ import { setCarLightLevel } from './vehicles/CarModel';
 import { formatClock, WEATHER_KINDS, type WeatherKind } from './world/atmosphere';
 import { CityStreamer } from './world/CityStreamer';
 import { Environment } from './world/Environment';
+import { FacadeStreamer } from './world/facade/FacadeStreamer';
 import { Rain } from './world/Rain';
 
 /** First view while loading: above the Domplatz. */
@@ -62,6 +63,8 @@ function bootstrap(): void {
   const fly = game.addSystem(new FreeFlyCamera(game.camera, game.input, (x, z) => city.groundHeightAt(x, z)));
   fly.enabled = false;
   game.addSystem(city);
+  // Detailed 3D facades (windows, doors, shopfronts) for the buildings near the camera.
+  const facades = game.addSystem(new FacadeStreamer(game.scene, game.renderer, game.camera, city));
   const environment = game.addSystem(new Environment(game.scene, game.renderer, game.camera));
   const initialAtmosphere = atmosphereFromUrl();
   if (initialAtmosphere.time !== undefined) environment.hours = ((initialAtmosphere.time % 24) + 24) % 24;
@@ -98,6 +101,7 @@ function bootstrap(): void {
     game.input.sensitivity = settings.mouseSensitivity;
     audio.setVolume(settings.volume);
     game.setQuality(settings.quality, settings.glow);
+    facades.setQuality(settings.quality);
   };
   const settings = loadSettings();
   applySettings(settings);
@@ -134,6 +138,7 @@ function bootstrap(): void {
       if (input.wasPressed('KeyY')) environment.nextWeather();
       const { night, wetness } = environment.conditions;
       city.setConditions(night, wetness);
+      facades.setNight(night);
       setCarLightLevel(night);
       gameplay?.streetLights?.setNight(night);
       gameplay?.vehicles.setNight(night);
@@ -158,6 +163,7 @@ function bootstrap(): void {
     const manifest = await city.init();
     attribution.textContent = manifest.attribution.join(' · ');
     environment.setGroundLevel(manifest.terrain.minHeight - 1);
+    facades.init(manifest);
 
     startOverlay.setStatus('Loading physics and characters…');
     const { startGameplay } = await gameplayModule;

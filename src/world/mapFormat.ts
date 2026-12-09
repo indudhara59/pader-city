@@ -73,6 +73,8 @@ export const CHUNK_MATERIALS = [
   'marking',
   'stone',
   'slate',
+  /** Walls the facade generator does not replace (sloped walls, walls between building parts). */
+  'wallplain',
 ] as const;
 export type ChunkMaterialName = (typeof CHUNK_MATERIALS)[number];
 
@@ -104,6 +106,21 @@ export interface MapFeatures {
 }
 
 export type FurnitureKind = 'bench' | 'bollard' | 'bus_stop';
+
+export const MAP_BASE_URL = '/assets/map/';
+
+/**
+ * URL of one of the map's files, tagged with the map build. Browsers may cache
+ * map files; the tag makes sure a new build is never mixed with cached files
+ * of an older one (the manifest itself is always revalidated).
+ */
+export function mapAssetUrl(
+  manifest: Pick<MapManifest, 'generatedAt'>,
+  path: string,
+  base = MAP_BASE_URL,
+): string {
+  return `${base}${path}?v=${encodeURIComponent(manifest.generatedAt)}`;
+}
 
 export function chunkId(i: number, j: number): string {
   return `${i}_${j}`;

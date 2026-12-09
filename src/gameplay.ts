@@ -33,7 +33,7 @@ import { CAR } from './vehicles/vehicleConfig';
 import { VehicleSystem } from './vehicles/VehicleSystem';
 import type { CityStreamer } from './world/CityStreamer';
 import type { Environment } from './world/Environment';
-import type { MapFeatures, MapManifest, RoadNetwork } from './world/mapFormat';
+import { mapAssetUrl, type MapFeatures, type MapManifest, type RoadNetwork } from './world/mapFormat';
 import { StreetFurniture } from './world/StreetFurniture';
 import { StreetLights } from './world/StreetLights';
 import { Trees } from './world/Trees';
@@ -431,9 +431,8 @@ export interface Gameplay {
  */
 export async function startGameplay(shell: Shell): Promise<Gameplay> {
   const { game, city, manifest, fly, environment, hud, menu, uiRoot } = shell;
-  const base = '/assets/map/';
   const fetchJson = async <T>(path: string): Promise<T> => {
-    const response = await fetch(`${base}${path}`);
+    const response = await fetch(mapAssetUrl(manifest, path));
     if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
     return (await response.json()) as T;
   };

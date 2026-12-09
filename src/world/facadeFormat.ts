@@ -67,4 +67,10 @@ export interface FacadeWall {
    * openings below it. Absent when nothing is attached.
    */
   coveredUp?: number;
+  /**
+   * Local height of the ground in front of the wall (its highest point along
+   * the wall). On slopes this is above the building's lowest point; nothing
+   * is placed below it.
+   */
+  terrainUp?: number;
 }

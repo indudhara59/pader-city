@@ -112,6 +112,7 @@ describe('wall geometry', () => {
 
   it('finds the four vertical walls with outward normals', () => {
     expect(walls).toHaveLength(4);
+    expect(walls.map((w) => w.polygon)).toEqual([0, 1, 2, 3]);
     const normals = walls.map((w) => w.normal.map((v) => Math.round(v)));
     expect(normals).toEqual([
       [0, -1],
@@ -119,6 +120,24 @@ describe('wall geometry', () => {
       [0, 1],
       [-1, 0],
     ]);
+  });
+
+  it('leaves walls that bend round a corner to the plain mesh', () => {
+    const bent: CityBuilding = {
+      ...building,
+      polygons: [
+        {
+          kind: 'wall',
+          // One polygon covering two faces of a corner: (0,0)→(10,0)→(10,5) on the ground.
+          rings: [
+            [0, 0, 0, 10, 0, 0, 10, 5, 0, 10, 5, 6, 10, 0, 6, 0, 0, 6, 0, 0, 0].map((v, k) =>
+              k % 3 === 0 ? v + ORIGIN.easting : k % 3 === 1 ? v + ORIGIN.northing : v + ORIGIN.height,
+            ),
+          ],
+        },
+      ],
+    };
+    expect(localWalls(bent, ORIGIN)).toHaveLength(0);
   });
 
   it('measures length, height and base centre', () => {
@@ -169,7 +188,7 @@ describe('analyseBuilding', () => {
       osm,
       landmark: false,
       roofColour: 0x884433,
-    });
+    }).facade;
   };
 
   it('marks the wall facing the street', () => {
@@ -227,6 +246,16 @@ describe('classification', () => {
       classifyStyle(ctx({ attributes: { function: '31001_2000', roofType: '1000' }, footprintArea: 2000 })),
     ).toBe('industrial');
     expect(classifyStyle(ctx({ landmark: true }))).toBe('civic');
+    // A department store in the centre is not an industrial hall.
+    expect(
+      classifyStyle(
+        ctx({
+          attributes: { function: '31001_2000', roofType: '1000' },
+          footprintArea: 2000,
+          distanceToCentre: 300,
+        }),
+      ),
+    ).toBe('modern');
   });
 
   it('fits storeys between ground and eaves', () => {
