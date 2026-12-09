@@ -8,9 +8,29 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { chunkId, MAP_FORMAT_VERSION, type ChunkInfo, type MapManifest } from '../../src/world/mapFormat';
-import { AREA, ATTRIBUTION, chunkIndices, ORTHO, PATHS, sourceTiles, TERRAIN } from './config';
+import {
+  AREA,
+  ATTRIBUTION,
+  chunkIndices,
+  ORTHO,
+  PATHS,
+  ROOF_SAMPLE_SIZE,
+  sourceTiles,
+  TERRAIN,
+} from './config';
+import type { ChunkFacades, FacadeBuilding } from '../../src/world/facadeFormat';
+import {
+  analyseBuilding,
+  footprintOf,
+  FootprintIndex,
+  heightsOf,
+  OsmBuildings,
+  StreetIndex,
+  type Point,
+} from './lib/buildingAnalysis';
 import { addBuilding, buildingCentroid, roofOutlines } from './lib/buildings';
-import { parseCityGml } from './lib/citygml';
+import { parseCityGml, type CityBuilding } from './lib/citygml';
+import { measureColour, OrthoMosaic } from './lib/roofColour';
 import { DemMosaic } from './lib/dem';
 import { insideArea, chunkOf } from './lib/geo';
 import { Heightfield } from './lib/heightfield';
@@ -35,6 +55,7 @@ await fs.rm(out, { recursive: true, force: true });
 await fs.mkdir(path.join(out, 'chunks'), { recursive: true });
 await fs.mkdir(path.join(out, 'ortho'), { recursive: true });
 await fs.mkdir(path.join(out, 'terrain'), { recursive: true });
+await fs.mkdir(path.join(out, 'facades'), { recursive: true });
 
 // ---------------------------------------------------------------- terrain
 log('Loading terrain model');
@@ -86,10 +107,17 @@ log(
 // ---------------------------------------------------------------- buildings
 log('Parsing LoD2 building models');
 const buildingMask = new PolygonIndex();
-let landmarkCount = 0;
 const origin = { easting: AREA.origin.easting, northing: AREA.origin.northing, height: originHeight };
 const seen = new Set<string>();
-let buildingCount = 0;
+interface BuildingEntry {
+  building: CityBuilding;
+  chunkId: string;
+  footprint: Point[][];
+  heights: { groundUp: number; eaveUp: number; topUp: number };
+  landmark: boolean;
+}
+const entries: BuildingEntry[] = [];
+const footprints = new FootprintIndex();
 for (const { e, n } of sourceTiles()) {
   const file = path.join(PATHS.raw, 'lod2', `LoD2_32_${e}_${n}_1_NW.gml`);
   const buildings = parseCityGml(await fs.readFile(file, 'utf8'));
@@ -98,19 +126,93 @@ for (const { e, n } of sourceTiles()) {
     if (seen.has(building.id)) continue;
     seen.add(building.id);
     const [ce, cn] = buildingCentroid(building, origin);
-    if (!insideArea(ce, cn)) continue;
+    // Neighbours just outside the area still matter for which walls are hidden.
+    if (!insideArea(ce, cn, 60)) continue;
+    const footprint = footprintOf(building, origin);
+    const heights = heightsOf(building, origin);
+    const owner = entries.length;
+    for (const polygon of footprint) footprints.add(owner, polygon, heights.eaveUp);
+    if (!insideArea(ce, cn)) {
+      entries.push({ building, chunkId: '', footprint, heights, landmark: false });
+      continue;
+    }
     const { i, j } = chunkOf(ce, cn);
     const landmark = landmarkAreas.some((ring) => pointInPolygon([ce, cn], ring));
-    if (landmark) landmarkCount++;
-    addBuilding(chunk(chunkId(i, j)), building, origin, landmark ? 'landmark' : 'normal');
+    entries.push({ building, chunkId: chunkId(i, j), footprint, heights, landmark });
     for (const outline of roofOutlines(building, origin)) buildingMask.add(outline);
     added++;
   }
-  buildingCount += added;
   log(`  ${path.basename(file)}: ${buildings.length} buildings, ${added} inside the area`);
 }
 
-log(`  ${landmarkCount} buildings dressed as landmarks`);
+log('Measuring roof colours from aerial photos');
+const ortho = new OrthoMosaic(AREA.chunkSize);
+for (const { i, j } of chunkIndices()) {
+  const id = chunkId(i, j);
+  const { data, info } = await sharp(await fs.readFile(path.join(PATHS.raw, 'dop', `${id}.jpg`)))
+    .resize(ROOF_SAMPLE_SIZE, ROOF_SAMPLE_SIZE, { fit: 'fill' })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  ortho.add(i, j, {
+    data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
+    width: info.width,
+    height: info.height,
+    minEast: i * AREA.chunkSize,
+    minNorth: j * AREA.chunkSize,
+    size: AREA.chunkSize,
+  });
+}
+
+log('Analysing buildings');
+const streets = new StreetIndex(osm.ways, osm.areas);
+const osmBuildings = new OsmBuildings(osm.areas, osm.points);
+const facadesByChunk = new Map<string, FacadeBuilding[]>();
+const styleCounts: Record<string, number> = {};
+let measuredRoofs = 0;
+let streetWalls = 0;
+let coveredWalls = 0;
+let shopBuildings = 0;
+let buildingCount = 0;
+entries.forEach((entry, owner) => {
+  if (!entry.chunkId) return;
+  const outlines = roofOutlines(entry.building, origin);
+  const roofColour = measureColour(outlines, (e, n) => ortho.sample(e, n));
+  if (roofColour !== undefined) measuredRoofs++;
+  const facade = analyseBuilding({
+    building: entry.building,
+    owner,
+    origin,
+    footprint: entry.footprint,
+    heights: entry.heights,
+    footprints,
+    streets,
+    osm: osmBuildings,
+    landmark: entry.landmark,
+    ...(roofColour !== undefined ? { roofColour } : {}),
+  });
+  const landmarkLook = entry.landmark || facade.style === 'church' || facade.style === 'civic';
+  addBuilding(chunk(entry.chunkId), entry.building, origin, {
+    landmark: landmarkLook,
+    wallColor: facade.wallColor,
+    roofColor: facade.roofColor,
+  });
+  let list = facadesByChunk.get(entry.chunkId);
+  if (!list) facadesByChunk.set(entry.chunkId, (list = []));
+  list.push(facade);
+  styleCounts[facade.style] = (styleCounts[facade.style] ?? 0) + 1;
+  for (const wall of facade.walls) {
+    if (wall.street) streetWalls++;
+    if (wall.coveredUp !== undefined) coveredWalls++;
+  }
+  if (facade.shop) shopBuildings++;
+  buildingCount++;
+});
+log(`  ${buildingCount} buildings: ${JSON.stringify(styleCounts)}`);
+log(
+  `  ${measuredRoofs} roof colours measured, ${streetWalls} street-facing walls, ${coveredWalls} covered walls, ` +
+    `${shopBuildings} buildings with shops`,
+);
 
 // ---------------------------------------------------------------- OSM overlays
 log('Processing OpenStreetMap data');
@@ -160,7 +262,22 @@ for (const { i, j } of chunkIndices()) {
     await fs.writeFile(path.join(out, meshName), await writeChunkGlb(id, geometry));
     for (const part of geometry.parts.values()) triangles += part.triangleCount;
   }
-  chunks.push({ id, i, j, mesh: meshName, ortho: orthoName, buildings: geometry?.buildings ?? 0 });
+  let facadeName: string | null = null;
+  const facades = facadesByChunk.get(id);
+  if (facades && facades.length > 0) {
+    facadeName = `facades/${id}.json`;
+    const data: ChunkFacades = { buildings: facades };
+    await fs.writeFile(path.join(out, facadeName), JSON.stringify(data));
+  }
+  chunks.push({
+    id,
+    i,
+    j,
+    mesh: meshName,
+    ortho: orthoName,
+    buildings: geometry?.buildings ?? 0,
+    facades: facadeName,
+  });
 }
 
 const manifest: MapManifest = {

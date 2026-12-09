@@ -28,6 +28,9 @@ export const ORTHO = {
   quality: 80,
 } as const;
 
+/** Aerial photos are sampled at this size per chunk (≈0.5 m per pixel) to measure roof colours. */
+export const ROOF_SAMPLE_SIZE = 512;
+
 export const SOURCES = {
   lod2: 'https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/lod2_gml/',
   dgm1: 'https://www.opengeodata.nrw.de/produkte/geobasis/hm/dgm1_tiff/dgm1_tiff/',

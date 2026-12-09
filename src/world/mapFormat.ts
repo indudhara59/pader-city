@@ -59,6 +59,8 @@ export interface ChunkInfo {
   /** Aerial photo covering exactly this chunk. */
   ortho: string;
   buildings: number;
+  /** Facade descriptions of the chunk's buildings (ChunkFacades JSON); absent in older builds. */
+  facades?: string | null;
 }
 
 /** Material names used by chunk meshes; the game swaps in its own materials by name. */
