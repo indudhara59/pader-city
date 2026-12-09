@@ -63,6 +63,9 @@ URL options (positions in metres from the cathedral; heading 0 = north, 90 = eas
   (`clear`, `cloudy`, `rain`, `fog`)
 - `?debug` — exposes `paderCity` (game, player, vehicles, traffic, pedestrians, physics) in the
   browser console
+- `?citymesh` — preview of the photo-textured 3D mesh of the real city (3D-Mesh NW by
+  Geobasis NRW), streamed live from the state's I3S scene service in place of the simple
+  terrain and buildings
 
 ## Scripts
 
