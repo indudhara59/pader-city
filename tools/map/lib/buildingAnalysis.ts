@@ -451,7 +451,15 @@ export function classifyStyle(ctx: StyleContext): FacadeStyle {
   if (ctx.landmark || ctx.osm['amenity'] === 'townhall' || (group === 'culture' && !flat)) return 'civic';
   if (group === 'industrial' || group === 'utility' || ['industrial', 'warehouse'].includes(osmBuilding))
     return 'industrial';
-  if (group === 'commercial' && flat && ctx.footprintArea > 800 && ctx.wallHeight < 12) return 'industrial';
+  // Large flat commercial buildings are halls outside the centre, department stores inside it.
+  if (
+    group === 'commercial' &&
+    flat &&
+    ctx.footprintArea > 800 &&
+    ctx.wallHeight < 12 &&
+    ctx.distanceToCentre > OLD_TOWN_RADIUS
+  )
+    return 'industrial';
   if (flat) return 'modern';
   if (['education', 'health', 'administration'].includes(group) && ctx.wallHeight > 10) return 'modern';
   return ctx.distanceToCentre < OLD_TOWN_RADIUS ? 'oldtown' : 'house';

@@ -228,6 +228,16 @@ describe('classification', () => {
       classifyStyle(ctx({ attributes: { function: '31001_2000', roofType: '1000' }, footprintArea: 2000 })),
     ).toBe('industrial');
     expect(classifyStyle(ctx({ landmark: true }))).toBe('civic');
+    // A department store in the centre is not an industrial hall.
+    expect(
+      classifyStyle(
+        ctx({
+          attributes: { function: '31001_2000', roofType: '1000' },
+          footprintArea: 2000,
+          distanceToCentre: 300,
+        }),
+      ),
+    ).toBe('modern');
   });
 
   it('fits storeys between ground and eaves', () => {
