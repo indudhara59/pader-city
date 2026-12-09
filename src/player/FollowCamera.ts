@@ -1,7 +1,7 @@
 import { Euler, MathUtils, Vector3, type PerspectiveCamera } from 'three';
 import type { GameSystem } from '../core/GameSystem';
 import type { Input } from '../core/Input';
-import type { PhysicsWorld } from '../physics/PhysicsWorld';
+import { GROUPS, type PhysicsWorld } from '../physics/PhysicsWorld';
 import { FOLLOW_CAMERA } from './playerConfig';
 
 export interface FollowTarget {
@@ -94,7 +94,7 @@ export class FollowCamera implements GameSystem {
     const origin = this.smoothedPivot.clone().addScaledVector(this.right, cfg.shoulderOffset);
     const back = this.forward.clone().negate();
     let allowed = this.distance;
-    const hit = this.physics.castRay(origin, back, this.distance + cfg.wallMargin);
+    const hit = this.physics.castRay(origin, back, this.distance + cfg.wallMargin, GROUPS.followRay);
     if (hit) allowed = Math.max(0.3, hit.distance - cfg.wallMargin);
 
     // Pull in immediately when blocked; ease back out when clear.

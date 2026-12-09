@@ -6,9 +6,10 @@ Walk, drive and explore a recreation of the real city centre — the Dom, the Ra
 Westernstraße, the Pader springs, the Hauptbahnhof and the university campus — built
 from open geodata.
 
-> Status: **Stage 2 — on foot.** About 2.5 × 2 km of the city centre is in the game:
-> real terrain, 9,000+ buildings, roads, pavements, squares and water. You explore it as
-> a third-person character with walking, running, sprinting, jumping and solid buildings.
+> Status: **Stage 3 — vehicles.** About 2.5 × 2 km of the city centre is in the game:
+> real terrain, 9,000+ buildings, roads, pavements, squares and water. You explore it on
+> foot as a third-person character, or get into one of the cars parked on real streets
+> and drive.
 
 ## Play locally
 
@@ -30,19 +31,22 @@ Open the printed URL (usually http://localhost:5173) and click to play.
 | Shift       | Sprint                                                      |
 | Space       | Jump                                                        |
 | C           | Toggle walking / running                                    |
+| F           | Get in / out of a car                                       |
 | Mouse wheel | Camera distance                                             |
 | F2          | Developer free camera; press again to drop the player there |
 | F3          | Toggle performance stats                                    |
 | Esc         | Pause                                                       |
 
-In the free camera, Space / C move up and down, Shift is faster and the wheel changes
-speed.
+In a car: W accelerate, S brake / reverse, A / D steer, Space handbrake, R put the car
+back on its wheels. In the free camera, Space / C move up and down, Shift is faster and
+the wheel changes speed.
 
 URL options (positions in metres from the cathedral; heading 0 = north, 90 = east):
 
 - `?spawn=east,north,heading` — player start, e.g. `?spawn=900,-1150,150` at the university
 - `?cam=east,north,height,heading,pitch` — start in the free camera at a viewpoint,
   e.g. `?cam=900,-1150,60,150,-20`
+- `?debug` — exposes `paderCity` (game, player, vehicles, physics) in the browser console
 
 ## Scripts
 
@@ -138,6 +142,19 @@ The character model is prepared by `npm run assets:character` (see
 compresses it to `public/assets/characters/player.glb`. To use your own character, export
 it from [Mixamo](https://www.mixamo.com) with those three clips and point the script at it.
 
+## Vehicles
+
+- `VehiclePhysics` is a rear-wheel-drive car on Rapier's ray-cast vehicle controller:
+  1,350 kg chassis with a low centre of mass, four suspended wheels, engine, brakes,
+  speed-sensitive steering and a handbrake that lets the rear slide (0–100 km/h in about
+  7 s, top speed about 125 km/h).
+- `CarModel` builds the car from code (body, glass, lights, Paderborn "PB" plates, wheels),
+  merged per material so each car costs only a few draw calls; paint colours vary.
+- `ChaseCamera` swings behind the car, follows the direction of travel when reversing,
+  lets you look around with the mouse and recentres afterwards.
+- Parked cars are placed at the kerb of real streets near the start, on the right-hand
+  side and facing along the street (`findParkingSpots` in `parkedCars.ts`).
+
 ## Roadmap
 
 | Stage | Branch                | Goal                                                      | Status  |
@@ -145,7 +162,7 @@ it from [Mixamo](https://www.mixamo.com) with those three clips and point the sc
 | 0     | `stage-0/setup`       | Project setup, engine core, test world, CI, Vercel config | ✅ Done |
 | 1     | `stage-1/world`       | Real Paderborn terrain, buildings and roads               | ✅ Done |
 | 2     | `stage-2/player`      | Third-person character with animations and follow camera  | ✅ Done |
-| 3     | `stage-3/vehicles`    | Drivable car, entering/exiting, driving physics           | Planned |
+| 3     | `stage-3/vehicles`    | Drivable car, entering/exiting, driving physics           | ✅ Done |
 | 4     | `stage-4/traffic-npc` | Traffic on the real road network, pedestrians             | Planned |
 | 5     | `stage-5/atmosphere`  | Day/night cycle, weather, city sounds, landmark detail    | Planned |
 | 6     | `stage-6/gameplay`    | HUD, minimap, missions                                    | Planned |
