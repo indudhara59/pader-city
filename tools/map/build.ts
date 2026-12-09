@@ -9,14 +9,15 @@ import { gzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { chunkId, MAP_FORMAT_VERSION, type ChunkInfo, type MapManifest } from '../../src/world/mapFormat';
 import { AREA, ATTRIBUTION, chunkIndices, ORTHO, PATHS, sourceTiles, TERRAIN } from './config';
-import { addBuilding, buildingCentroid } from './lib/buildings';
+import { addBuilding, buildingCentroid, roofOutlines } from './lib/buildings';
 import { parseCityGml } from './lib/citygml';
 import { DemMosaic } from './lib/dem';
 import { insideArea, chunkOf } from './lib/geo';
 import { Heightfield } from './lib/heightfield';
 import { ChunkGeometry } from './lib/meshBuilder';
 import { parseOverpass } from './lib/osm';
-import { addPedestrianAreas, addRoads, addWater } from './lib/overlays';
+import { buildFeatures, isLandmark, pointInPolygon, PolygonIndex } from './lib/features';
+import { addPedestrianAreas, addRoadMarkings, addRoads, addWater } from './lib/overlays';
 import { writeChunkGlb } from './lib/gltf';
 import { buildRoadNetwork } from './lib/roadNetwork';
 
@@ -74,8 +75,18 @@ const chunk = (id: string): ChunkGeometry => {
   return geometry;
 };
 
+// ---------------------------------------------------------------- OSM
+log('Reading OpenStreetMap data');
+const osm = parseOverpass(JSON.parse(await fs.readFile(path.join(PATHS.raw, 'osm.json'), 'utf8')));
+const landmarkAreas = osm.areas.filter((area) => isLandmark(area.tags)).flatMap((area) => area.outers);
+log(
+  `  ${osm.ways.length} ways, ${osm.areas.length} areas, ${osm.points.length} tagged points, ${landmarkAreas.length} landmark outlines`,
+);
+
 // ---------------------------------------------------------------- buildings
 log('Parsing LoD2 building models');
+const buildingMask = new PolygonIndex();
+let landmarkCount = 0;
 const origin = { easting: AREA.origin.easting, northing: AREA.origin.northing, height: originHeight };
 const seen = new Set<string>();
 let buildingCount = 0;
@@ -89,20 +100,40 @@ for (const { e, n } of sourceTiles()) {
     const [ce, cn] = buildingCentroid(building, origin);
     if (!insideArea(ce, cn)) continue;
     const { i, j } = chunkOf(ce, cn);
-    addBuilding(chunk(chunkId(i, j)), building, origin);
+    const landmark = landmarkAreas.some((ring) => pointInPolygon([ce, cn], ring));
+    if (landmark) landmarkCount++;
+    addBuilding(chunk(chunkId(i, j)), building, origin, landmark ? 'landmark' : 'normal');
+    for (const outline of roofOutlines(building, origin)) buildingMask.add(outline);
     added++;
   }
   buildingCount += added;
   log(`  ${path.basename(file)}: ${buildings.length} buildings, ${added} inside the area`);
 }
 
-// ---------------------------------------------------------------- OSM
+log(`  ${landmarkCount} buildings dressed as landmarks`);
+
+// ---------------------------------------------------------------- OSM overlays
 log('Processing OpenStreetMap data');
-const osm = parseOverpass(JSON.parse(await fs.readFile(path.join(PATHS.raw, 'osm.json'), 'utf8')));
 const roadCount = addRoads(chunk, terrain, osm.ways);
 const squareCount = addPedestrianAreas(chunk, terrain, osm.areas);
 const waterCount = addWater(chunk, terrain, osm.ways, osm.areas);
 log(`  ${roadCount} road/footway ribbons, ${squareCount} pedestrian areas, ${waterCount} water features`);
+
+const markings = addRoadMarkings(
+  chunk,
+  terrain,
+  osm.ways,
+  osm.points.filter((p) => p.tags['highway'] === 'crossing'),
+);
+log(`  ${markings.lines} centre-line dashes, ${markings.zebras} zebra crossings`);
+
+const features = buildFeatures(osm, buildingMask, terrain);
+await fs.writeFile(path.join(out, 'features.json'), JSON.stringify(features));
+const furnitureCounts = features.furniture.reduce<Record<string, number>>((counts, [kind]) => {
+  counts[kind] = (counts[kind] ?? 0) + 1;
+  return counts;
+}, {});
+log(`  ${features.trees.length} trees, furniture ${JSON.stringify(furnitureCounts)}`);
 
 const network = buildRoadNetwork(osm.ways, terrain);
 await fs.writeFile(path.join(out, 'roads.json'), JSON.stringify(network));
@@ -151,6 +182,7 @@ const manifest: MapManifest = {
   },
   chunks,
   roads: 'roads.json',
+  features: 'features.json',
   attribution: ATTRIBUTION,
   generatedAt: new Date().toISOString(),
 };

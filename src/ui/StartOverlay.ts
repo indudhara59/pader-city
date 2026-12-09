@@ -36,7 +36,7 @@ export class StartOverlay {
           <dt>F3</dt><dd>Toggle stats</dd>
           <dt>Esc</dt><dd>Pause</dd>
         </dl>
-        <p class="build-note">Stage 5a · day, night and weather</p>
+        <p class="build-note">Stage 5b · trees, markings and landmarks</p>
       </div>`;
     parent.appendChild(this.element);
 

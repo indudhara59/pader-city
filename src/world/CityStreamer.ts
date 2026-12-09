@@ -136,6 +136,7 @@ export class CityStreamer implements GameSystem {
   }
 
   update(dt: number): void {
+    this.materials.tick(dt);
     if (!this.manifest) return;
     this.sinceCheck += dt;
     if (this.sinceCheck < STREAMING.checkInterval) return;
