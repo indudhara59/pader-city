@@ -667,9 +667,10 @@
     }
   ],
   "roads": "roads.json",
+  "features": "features.json",
   "attribution": [
     "© OpenStreetMap contributors (ODbL)",
     "Geobasis NRW (Datenlizenz Deutschland – Zero – 2.0)"
   ],
-  "generatedAt": "2026-12-09T17:37:43.577Z"
+  "generatedAt": "2026-12-09T19:03:54.067Z"
 }
