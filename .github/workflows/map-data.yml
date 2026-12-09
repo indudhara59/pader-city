@@ -1,0 +1,51 @@
+name: Build map data
+
+# Downloads open geodata for the playable area, converts it into game assets
+# and commits them to the branch the workflow was started on.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: map-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Restore downloaded source data
+        uses: actions/cache@v4
+        with:
+          path: tools/data/raw
+          key: map-raw-${{ hashFiles('tools/map/config.ts', 'tools/map/fetch.ts') }}
+
+      - name: Download source data
+        run: npm run map:fetch
+
+      - name: Build game assets
+        run: npm run map:build
+
+      - name: Commit map assets
+        run: |
+          git config user.name "indudhara59"
+          git config user.email "indudhara59@gmail.com"
+          git add public/assets/map
+          if git diff --cached --quiet; then
+            echo "Map assets are unchanged."
+            exit 0
+          fi
+          git commit -m "Update generated map data for Paderborn city centre"
+          git push
