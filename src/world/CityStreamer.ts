@@ -13,7 +13,7 @@ import {
 import type { AssetLoader } from '../core/AssetLoader';
 import type { GameSystem } from '../core/GameSystem';
 import { CityMaterials } from './cityMaterials';
-import { MAP_FORMAT_VERSION, type ChunkInfo, type MapManifest } from './mapFormat';
+import { MAP_BASE_URL, MAP_FORMAT_VERSION, mapAssetUrl, type ChunkInfo, type MapManifest } from './mapFormat';
 import { TerrainHeightfield } from './TerrainHeightfield';
 import { buildTerrainGeometry } from './terrainMesh';
 
@@ -81,7 +81,7 @@ export class CityStreamer implements GameSystem {
     renderer: WebGLRenderer,
     private readonly camera: Camera,
     private readonly assets: AssetLoader,
-    private readonly baseUrl = '/assets/map/',
+    private readonly baseUrl = MAP_BASE_URL,
   ) {
     this.root.name = 'City';
     this.scene.add(this.root);
@@ -90,13 +90,17 @@ export class CityStreamer implements GameSystem {
 
   /** Load the manifest and terrain. Must finish before chunks can stream. */
   async init(): Promise<MapManifest> {
-    const response = await fetch(`${this.baseUrl}manifest.json`);
+    // Always revalidated: it decides which build of the map files is used.
+    const response = await fetch(`${this.baseUrl}manifest.json`, { cache: 'no-cache' });
     if (!response.ok) throw new Error(`Map manifest not found (HTTP ${response.status})`);
     const manifest = (await response.json()) as MapManifest;
     if (manifest.version !== MAP_FORMAT_VERSION) {
       throw new Error(`Map format ${manifest.version} is not supported (expected ${MAP_FORMAT_VERSION})`);
     }
-    this.terrain = await TerrainHeightfield.load(`${this.baseUrl}${manifest.terrain.file}`, manifest.terrain);
+    this.terrain = await TerrainHeightfield.load(
+      mapAssetUrl(manifest, manifest.terrain.file, this.baseUrl),
+      manifest.terrain,
+    );
     this.manifest = manifest;
     this.sinceCheck = Infinity;
     return manifest;
@@ -228,9 +232,9 @@ export class CityStreamer implements GameSystem {
 
     try {
       const [ortho, gltf] = await Promise.all([
-        this.assets.loadColorTexture(`${this.baseUrl}${chunk.ortho}`),
+        this.assets.loadColorTexture(mapAssetUrl(manifest, chunk.ortho, this.baseUrl)),
         chunk.mesh
-          ? this.assets.loadGLTFUncached(`${this.baseUrl}${chunk.mesh}`)
+          ? this.assets.loadGLTFUncached(mapAssetUrl(manifest, chunk.mesh, this.baseUrl))
           : Promise.resolve(undefined),
       ]);
 

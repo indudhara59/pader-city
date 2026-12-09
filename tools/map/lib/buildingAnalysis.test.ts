@@ -122,6 +122,24 @@ describe('wall geometry', () => {
     ]);
   });
 
+  it('leaves walls that bend round a corner to the plain mesh', () => {
+    const bent: CityBuilding = {
+      ...building,
+      polygons: [
+        {
+          kind: 'wall',
+          // One polygon covering two faces of a corner: (0,0)→(10,0)→(10,5) on the ground.
+          rings: [
+            [0, 0, 0, 10, 0, 0, 10, 5, 0, 10, 5, 6, 10, 0, 6, 0, 0, 6, 0, 0, 0].map((v, k) =>
+              k % 3 === 0 ? v + ORIGIN.easting : k % 3 === 1 ? v + ORIGIN.northing : v + ORIGIN.height,
+            ),
+          ],
+        },
+      ],
+    };
+    expect(localWalls(bent, ORIGIN)).toHaveLength(0);
+  });
+
   it('measures length, height and base centre', () => {
     const south = walls[0];
     expect(south?.length).toBeCloseTo(10);

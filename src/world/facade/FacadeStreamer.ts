@@ -12,7 +12,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { GameSystem } from '../../core/GameSystem';
-import type { ChunkInfo, MapManifest } from '../mapFormat';
+import { MAP_BASE_URL, mapAssetUrl, type ChunkInfo, type MapManifest } from '../mapFormat';
 import { FacadeMaterials } from './facadeMaterials';
 import type {
   BoxBuffers,
@@ -74,7 +74,7 @@ export class FacadeStreamer implements GameSystem {
     renderer: WebGLRenderer,
     private readonly camera: Camera,
     private readonly walls: WallHider,
-    private readonly baseUrl = '/assets/map/',
+    private readonly baseUrl = MAP_BASE_URL,
   ) {
     this.root.name = 'Facades';
     this.materials = new FacadeMaterials(renderer);
@@ -147,7 +147,7 @@ export class FacadeStreamer implements GameSystem {
       const state = this.states.get(chunk.id);
       if (state?.status === 'loading' && state.cancelled) state.cancelled = false;
       if (state) continue;
-      void this.load(chunk);
+      void this.load(chunk, manifest);
       loading++;
     }
   }
@@ -170,11 +170,11 @@ export class FacadeStreamer implements GameSystem {
     });
   }
 
-  private async load(chunk: ChunkInfo): Promise<void> {
+  private async load(chunk: ChunkInfo, manifest: MapManifest): Promise<void> {
     if (!chunk.facades) return;
     const state: ChunkFacadeState = { status: 'loading', cancelled: false, geometries: [] };
     this.states.set(chunk.id, state);
-    const url = new URL(`${this.baseUrl}${chunk.facades}`, window.location.href).href;
+    const url = new URL(mapAssetUrl(manifest, chunk.facades, this.baseUrl), window.location.href).href;
     const response = await this.request(url);
     if (this.disposed || state.cancelled || this.states.get(chunk.id) !== state) {
       if (this.states.get(chunk.id) === state) this.states.delete(chunk.id);

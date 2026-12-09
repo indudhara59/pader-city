@@ -78,7 +78,21 @@ export function ringNormal(ring: number[]): [number, number, number] {
   return length > 0 ? [nx / length, ny / length, nz / length] : [0, 0, 0];
 }
 
-/** Vertical walls of a building in local coordinates, with their outward normals as stored. */
+/** Walls whose corners stray further than this from their plane are not flat enough for facades. */
+export const MAX_WALL_BEND = 0.12;
+
+const meanEOf = (ring: number[]) => {
+  let sum = 0;
+  for (let k = 0; k < ring.length; k += 3) sum += ring[k] as number;
+  return sum / (ring.length / 3);
+};
+const meanNOf = (ring: number[]) => {
+  let sum = 0;
+  for (let k = 1; k < ring.length; k += 3) sum += ring[k] as number;
+  return sum / (ring.length / 3);
+};
+
+/** Flat vertical walls of a building in local coordinates, with their outward normals as stored. */
 export function localWalls(building: CityBuilding, origin: Origin): LocalWall[] {
   const walls: LocalWall[] = [];
   for (const [index, polygon] of building.polygons.entries()) {
@@ -114,6 +128,15 @@ export function localWalls(building: CityBuilding, origin: Origin): LocalWall[] 
     }
     const length = maxT - minT;
     if (length < 0.02 || top - bottom < 0.02) continue;
+    // Facades are generated in the wall's plane; walls that bend round a corner
+    // (several facets in one polygon) are left to the plain mesh.
+    const offset0 = meanEOf(ring) * normal[0] + meanNOf(ring) * normal[1];
+    let bend = 0;
+    for (let k = 0; k < count; k++) {
+      const d = (ring[k * 3] as number) * normal[0] + (ring[k * 3 + 1] as number) * normal[1] - offset0;
+      bend = Math.max(bend, Math.abs(d));
+    }
+    if (bend > MAX_WALL_BEND) continue;
     // Centre of the wall's base line (the ring centroid is biased by gables).
     const centre = (minT + maxT) / 2;
     const meanE = sumE / count;
