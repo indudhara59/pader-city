@@ -62,6 +62,7 @@ export class CityStreamer implements GameSystem {
   private readonly materials: CityMaterials;
   private readonly states = new Map<string, ChunkState>();
   private activeLoads = 0;
+  private wetness = 0;
   private sinceCheck = Infinity;
   private readonly progressListeners = new Set<(progress: StreamProgress) => void>();
   private readonly chunkListeners = new Set<ChunkListener>();
@@ -90,6 +91,17 @@ export class CityStreamer implements GameSystem {
     this.manifest = manifest;
     this.sinceCheck = Infinity;
     return manifest;
+  }
+
+  /** Apply time of day and weather to the city's materials. */
+  setConditions(night: number, wetness: number): void {
+    this.materials.setConditions(night, wetness);
+    if (Math.abs(wetness - this.wetness) < 0.005) return;
+    this.wetness = wetness;
+    for (const state of this.states.values()) {
+      if (state.status === 'loaded')
+        for (const material of state.materials) applyGroundWetness(material, wetness);
+    }
   }
 
   /** Ground height at a world position, or undefined outside the map. */
@@ -210,6 +222,7 @@ export class CityStreamer implements GameSystem {
         roughness: 0.95,
         metalness: 0,
       });
+      applyGroundWetness(groundMaterial, this.wetness);
       geometries.push(groundGeometry);
       materials.push(groundMaterial);
       const ground = new Mesh(groundGeometry, groundMaterial);
@@ -268,4 +281,11 @@ export class CityStreamer implements GameSystem {
     for (const texture of state.textures) texture.dispose();
     for (const material of state.materials) material.dispose();
   }
+}
+
+/** Wet ground (aerial photo) is darker and reflects more of the sky. */
+function applyGroundWetness(material: Material, wetness: number): void {
+  if (!(material instanceof MeshStandardMaterial)) return;
+  material.roughness = 0.95 - 0.22 * wetness;
+  material.color.setHex(0xd6d6d6).multiplyScalar(1 - 0.35 * wetness);
 }
