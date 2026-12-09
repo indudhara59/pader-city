@@ -6,10 +6,11 @@ Walk, drive and explore a recreation of the real city centre — the Dom, the Ra
 Westernstraße, the Pader springs, the Hauptbahnhof and the university campus — built
 from open geodata.
 
-> Status: **Stage 5a — day, night and weather.** About 2.5 × 2 km of the city centre is
+> Status: **Stage 5b — details.** About 2.5 × 2 km of the city centre is
 > in the game: real terrain, 9,000+ buildings, roads, pavements, squares and water. You
 > explore it on foot or by car, among AI traffic and pedestrians, through a full day and
-> night cycle with changing weather and synthesised sound.
+> night cycle with changing weather and synthesised sound, among 3,500 trees, street
+> furniture and landmarks in stone.
 
 ## Play locally
 
@@ -124,6 +125,7 @@ The city is generated from open data by the pipeline in `tools/map`:
 - `chunks/*.glb` — buildings, roads and water per chunk (meshopt-compressed glTF)
 - `ortho/*.jpg` — aerial photo per chunk
 - `roads.json` — road network graph for traffic and navigation (Stage 4)
+- `features.json` — trees and street furniture (benches, bollards, bus stops)
 
 The **Build map data** GitHub Actions workflow runs the same two steps and commits the
 result. It starts automatically when `tools/map` changes and can be started by hand from
@@ -202,6 +204,22 @@ to its lane and corners are rounded with curves, planned ~40 m ahead.
 - The sky is re-rendered into the environment map whenever it changes noticeably, so
   reflections and ambient light always match the sky.
 
+## Scenery details
+
+- **Trees**: mapped single trees and avenues from OpenStreetMap, plus trees scattered
+  through parks, gardens, cemeteries and woods by density (dense in woods, sparse on
+  lawns), never on roads, in buildings or in water. Two procedural species (broadleaf and
+  conifer), instanced in 250 m cells that are culled by distance, with per-tree size,
+  rotation and tint, and solid trunks.
+- **Road markings**: dashed centre lines on main two-way streets (German 3 m dash / 6 m
+  gap), kept clear of junctions, and zebra crossings where OSM maps a marked crossing.
+- **Landmarks**: buildings inside OSM outlines of churches and the town hall — the Dom,
+  the Gaukirche, the Rathaus and others — are built in sandstone with tall pointed windows
+  and slate roofs instead of plaster and tiles.
+- **Street furniture**: benches, bollards and bus stops (with the German green "H" sign),
+  instanced, aligned with the nearest street and solid.
+- **Water** has gently moving ripples that reflect the sky.
+
 ## Roadmap
 
 | Stage | Branch                 | Goal                                                      | Status  |
@@ -212,7 +230,7 @@ to its lane and corners are rounded with curves, planned ~40 m ahead.
 | 3     | `stage-3/vehicles`     | Drivable car, entering/exiting, driving physics           | ✅ Done |
 | 4     | `stage-4/traffic-npc`  | Traffic on the real road network, pedestrians             | ✅ Done |
 | 5a    | `stage-5a/day-weather` | Day/night cycle, weather, night lighting, sound           | ✅ Done |
-| 5b    | `stage-5b/details`     | Trees, road markings, landmark detail                     | Planned |
+| 5b    | `stage-5b/details`     | Trees, road markings, landmark detail                     | ✅ Done |
 | 6     | `stage-6/gameplay`     | HUD, minimap, missions                                    | Planned |
 | 7     | `stage-7/polish`       | Performance, menus, save/load                             | Planned |
 
