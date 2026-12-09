@@ -13,6 +13,12 @@ const FACADE_TINTS = [
 ];
 const PITCHED_ROOF_TINTS = [0x5e2f27, 0x763a2b, 0x3d3c3f, 0x4a3a33, 0x87492f, 0x51302a];
 const FLAT_ROOF_TINTS = [0x6f6c68, 0x5c5a57, 0x7a766f];
+// Landmarks (churches, the town hall): sandstone walls and slate roofs.
+const SANDSTONE_TINTS = [0xd9c59c, 0xcfb98f, 0xe2d2ad];
+const SLATE_TINTS = [0x50555d, 0x464b52];
+
+/** How a building is dressed: ordinary plaster and tiles, or a landmark in stone and slate. */
+export type BuildingStyle = 'normal' | 'landmark';
 
 export interface LocalTransform {
   easting: number;
@@ -38,11 +44,27 @@ export function buildingCentroid(building: CityBuilding, origin: LocalTransform)
 }
 
 /** Append one LoD2 building (walls and roofs) to a chunk. */
-export function addBuilding(target: ChunkGeometry, building: CityBuilding, origin: LocalTransform): void {
+export function addBuilding(
+  target: ChunkGeometry,
+  building: CityBuilding,
+  origin: LocalTransform,
+  style: BuildingStyle = 'normal',
+): void {
   const hash = hashString(building.id);
-  const facade = hexToLinear(FACADE_TINTS[hash % FACADE_TINTS.length] as number);
-  const pitched = hexToLinear(PITCHED_ROOF_TINTS[(hash >>> 8) % PITCHED_ROOF_TINTS.length] as number);
-  const flat = hexToLinear(FLAT_ROOF_TINTS[(hash >>> 16) % FLAT_ROOF_TINTS.length] as number);
+  const landmark = style === 'landmark';
+  const facade = hexToLinear(
+    landmark
+      ? (SANDSTONE_TINTS[hash % SANDSTONE_TINTS.length] as number)
+      : (FACADE_TINTS[hash % FACADE_TINTS.length] as number),
+  );
+  const pitched = hexToLinear(
+    landmark
+      ? (SLATE_TINTS[(hash >>> 8) % SLATE_TINTS.length] as number)
+      : (PITCHED_ROOF_TINTS[(hash >>> 8) % PITCHED_ROOF_TINTS.length] as number),
+  );
+  const flat = landmark
+    ? pitched
+    : hexToLinear(FLAT_ROOF_TINTS[(hash >>> 16) % FLAT_ROOF_TINTS.length] as number);
 
   let groundUp = Infinity;
   for (const polygon of building.polygons) {
@@ -74,7 +96,9 @@ export function addBuilding(target: ChunkGeometry, building: CityBuilding, origi
     }
 
     const isFlatRoof = polygon.kind === 'roof' && normal[2] > 0.97;
-    const part = target.part(polygon.kind === 'roof' ? 'roof' : 'wall');
+    const part = target.part(
+      polygon.kind === 'roof' ? (landmark ? 'slate' : 'roof') : landmark ? 'stone' : 'wall',
+    );
     const color = polygon.kind === 'wall' ? facade : isFlatRoof ? flat : pitched;
 
     // Horizontal tangent along the surface, and the in-plane "up" direction.
@@ -122,4 +146,20 @@ function flipWinding(indices: number[]): number[] {
     out[t + 2] = swap;
   }
   return out;
+}
+
+/** Outline of each roof polygon in local east/north, for keeping trees out of buildings. */
+export function roofOutlines(building: CityBuilding, origin: LocalTransform): [number, number][][] {
+  const outlines: [number, number][][] = [];
+  for (const polygon of building.polygons) {
+    if (polygon.kind !== 'roof') continue;
+    const ring = polygon.rings[0];
+    if (!ring) continue;
+    const outline: [number, number][] = [];
+    for (let k = 0; k < ring.length; k += 3) {
+      outline.push([(ring[k] as number) - origin.easting, (ring[k + 1] as number) - origin.northing]);
+    }
+    outlines.push(outline);
+  }
+  return outlines;
 }
