@@ -114,7 +114,7 @@ export class Environment implements GameSystem {
     this.scene.environment = this.envMap;
     // The baked sky is very bright; at full strength it flattens the sun's
     // direct light and washes out shadows.
-    this.scene.environmentIntensity = 0.3;
+    this.scene.environmentIntensity = 0.4;
     skyCopy.geometry.dispose();
     pmrem.dispose();
 
