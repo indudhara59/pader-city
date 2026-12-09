@@ -21,15 +21,17 @@ export class StartOverlay {
         <button type="button" class="start-button" disabled>Loading…</button>
         <p class="load-status" role="status"></p>
         <dl class="controls">
-          <dt>Mouse</dt><dd>Look around</dd>
           <dt>W A S D</dt><dd>Move</dd>
-          <dt>Space / C</dt><dd>Up / down</dd>
-          <dt>Shift</dt><dd>Move faster</dd>
-          <dt>Wheel</dt><dd>Change speed</dd>
+          <dt>Mouse</dt><dd>Look around</dd>
+          <dt>Shift</dt><dd>Sprint</dd>
+          <dt>Space</dt><dd>Jump</dd>
+          <dt>C</dt><dd>Walk / run</dd>
+          <dt>Wheel</dt><dd>Camera distance</dd>
+          <dt>F2</dt><dd>Free camera (Space / C up, down)</dd>
           <dt>F3</dt><dd>Toggle stats</dd>
           <dt>Esc</dt><dd>Pause</dd>
         </dl>
-        <p class="build-note">Stage 1 · free camera</p>
+        <p class="build-note">Stage 2 · on foot</p>
       </div>`;
     parent.appendChild(this.element);
 
