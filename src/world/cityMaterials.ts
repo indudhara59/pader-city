@@ -1,4 +1,5 @@
 import {
+  Vector2,
   CanvasTexture,
   Color,
   DoubleSide,
@@ -80,12 +81,41 @@ export class CityMaterials {
       }),
       water: new MeshStandardMaterial({
         name: 'water',
-        color: new Color(0x2b4a4c),
-        roughness: 0.06,
-        metalness: 0.15,
+        color: new Color(0x2f5252),
+        normalMap: track(drawRipples(), false),
+        normalScale: new Vector2(0.35, 0.35),
+        roughness: 0.05,
+        metalness: 0.1,
         ...overlay,
       }),
+      marking: new MeshStandardMaterial({
+        name: 'marking',
+        color: new Color(0xe9e9e4),
+        roughness: 0.7,
+        metalness: 0,
+        ...overlay,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
+      }),
+      stone: new MeshStandardMaterial({
+        name: 'stone',
+        map: track(drawSandstone()),
+        roughness: 0.9,
+        metalness: 0,
+        vertexColors: true,
+        side: DoubleSide,
+      }),
+      slate: new MeshStandardMaterial({
+        name: 'slate',
+        map: track(drawSlate()),
+        roughness: 0.55,
+        metalness: 0.05,
+        vertexColors: true,
+        side: DoubleSide,
+      }),
     };
+    // Landmark walls use larger bays (6 m) and storeys (9.6 m) than houses: one tall church window per tile.
+    this.byName.stone.map?.repeat.set(3 / 6, 3.2 / 9.6);
 
     // Light only some windows: hash each window cell (one per bay and floor).
     this.byName.wall.onBeforeCompile = (shader) => {
@@ -108,10 +138,20 @@ export class CityMaterials {
     const { wall, roof, road, paving } = this.byName;
     wall.emissiveIntensity = night * 1.4;
     roof.roughness = lerp(0.75, 0.42, wetness);
+    this.byName.slate.roughness = lerp(0.55, 0.3, wetness);
     road.roughness = lerp(0.92, 0.32, wetness);
     road.color.setScalar(lerp(1, 0.5, wetness));
     paving.roughness = lerp(0.88, 0.45, wetness);
     paving.color.setScalar(lerp(1, 0.6, wetness));
+  }
+
+  /** Animate water ripples. */
+  tick(dt: number): void {
+    const ripples = this.byName.water.normalMap;
+    if (ripples) {
+      ripples.offset.x = (ripples.offset.x + dt * 0.02) % 1;
+      ripples.offset.y = (ripples.offset.y + dt * 0.013) % 1;
+    }
   }
 
   /** Material for a chunk mesh part, by the name the pipeline gave it. */
@@ -305,5 +345,128 @@ function drawPaving(): CanvasTexture {
     }
   }
   speckle(ctx, size, 3000, 0.12, 32);
+  return new CanvasTexture(element);
+}
+
+/**
+ * Sandstone ashlar for churches and the town hall: block courses with one
+ * tall pointed window per 6 m × 9.6 m tile.
+ */
+function drawSandstone(): CanvasTexture {
+  const width = 256;
+  const height = 410;
+  const element = document.createElement('canvas');
+  element.width = width;
+  element.height = height;
+  const ctx = element.getContext('2d');
+  if (!ctx) throw new Error('2D canvas context unavailable');
+  const random = createRandom(61);
+  const course = height / 24; // 0.4 m courses
+  for (let row = 0; row < 24; row++) {
+    let x = row % 2 === 0 ? 0 : -20;
+    while (x < width) {
+      const blockWidth = 30 + random() * 26;
+      const v = 205 + Math.floor(random() * 30);
+      ctx.fillStyle = `rgb(${v},${v - 6},${v - 22})`;
+      ctx.fillRect(x + 1, row * course + 1, blockWidth - 2, course - 2);
+      x += blockWidth;
+    }
+  }
+  speckle(ctx, width, 4000, 0.14, 62);
+
+  // Pointed (lancet) window, 1.6 m wide, sill at 1.5 m, 6 m tall.
+  const px = width / 6;
+  const py = height / 9.6;
+  const w = 1.6 * px;
+  const x0 = width / 2 - w / 2;
+  const bottom = height - 1.5 * py;
+  const top = height - 7.5 * py;
+  ctx.fillStyle = 'rgba(60,45,30,0.35)';
+  ctx.beginPath();
+  ctx.moveTo(x0 - 5, bottom + 4);
+  ctx.lineTo(x0 - 5, top + w * 0.6);
+  ctx.quadraticCurveTo(x0 - 5, top - 6, width / 2, top - 8);
+  ctx.quadraticCurveTo(x0 + w + 5, top - 6, x0 + w + 5, top + w * 0.6);
+  ctx.lineTo(x0 + w + 5, bottom + 4);
+  ctx.fill();
+  const glass = ctx.createLinearGradient(0, top, 0, bottom);
+  glass.addColorStop(0, '#3f4f5e');
+  glass.addColorStop(1, '#1f2832');
+  ctx.fillStyle = glass;
+  ctx.beginPath();
+  ctx.moveTo(x0, bottom);
+  ctx.lineTo(x0, top + w * 0.6);
+  ctx.quadraticCurveTo(x0, top, width / 2, top - 2);
+  ctx.quadraticCurveTo(x0 + w, top, x0 + w, top + w * 0.6);
+  ctx.lineTo(x0 + w, bottom);
+  ctx.fill();
+  // Tracery: a mullion and lead lines.
+  ctx.strokeStyle = 'rgba(190,175,150,0.9)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(width / 2, top + 6);
+  ctx.lineTo(width / 2, bottom);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(20,20,20,0.5)';
+  ctx.lineWidth = 1;
+  for (let y = top + 18; y < bottom; y += 12) {
+    ctx.beginPath();
+    ctx.moveTo(x0, y);
+    ctx.lineTo(x0 + w, y);
+    ctx.stroke();
+  }
+  return new CanvasTexture(element);
+}
+
+/** Small slate tiles; light so the vertex colour sets the shade. */
+function drawSlate(): CanvasTexture {
+  const size = 256;
+  const [element, ctx] = canvas(size);
+  const random = createRandom(71);
+  ctx.fillStyle = '#cfd1d4';
+  ctx.fillRect(0, 0, size, size);
+  const rows = 16;
+  const cols = 12;
+  const h = size / rows;
+  const w = size / cols;
+  for (let row = 0; row < rows; row++) {
+    const offset = row % 2 === 0 ? 0 : w / 2;
+    for (let col = -1; col < cols; col++) {
+      const v = Math.round(255 * (0.82 + random() * 0.18));
+      ctx.fillStyle = `rgb(${v},${v},${v + 3})`;
+      ctx.fillRect(col * w + offset + 1, row * h, w - 2, h - 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(col * w + offset, row * h + h - 2, w, 2);
+    }
+  }
+  return new CanvasTexture(element);
+}
+
+/** Tileable normal map of soft ripples for water surfaces. */
+function drawRipples(): CanvasTexture {
+  const size = 128;
+  const [element, ctx] = canvas(size);
+  const image = ctx.createImageData(size, size);
+  const height = (x: number, y: number) => {
+    const t = (2 * Math.PI) / size;
+    return (
+      Math.sin(x * t * 3 + Math.sin(y * t * 2) * 1.5) * 0.5 +
+      Math.sin(y * t * 5 + Math.cos(x * t * 4)) * 0.3 +
+      Math.sin((x + y) * t * 7) * 0.2
+    );
+  };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = height(x + 1, y) - height(x - 1, y);
+      const dy = height(x, y + 1) - height(x, y - 1);
+      const length = Math.hypot(dx, dy, 1);
+      const i = (y * size + x) * 4;
+      image.data[i] = Math.round(((-dx / length) * 0.5 + 0.5) * 255);
+      image.data[i + 1] = Math.round(((-dy / length) * 0.5 + 0.5) * 255);
+      image.data[i + 2] = Math.round(((1 / length) * 0.5 + 0.5) * 255);
+      image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
   return new CanvasTexture(element);
 }
