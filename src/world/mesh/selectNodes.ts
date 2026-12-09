@@ -29,8 +29,6 @@ export interface Selection {
   show: number[];
   /** Nodes to load, coarse levels first, then nearest first. */
   request: NodeRequest[];
-  /** Every in-range node with a mesh that the traversal passed (for cache bookkeeping). */
-  visited: number[];
 }
 
 interface Visit {
@@ -55,7 +53,6 @@ export function selectNodes(
   view: SelectionView,
 ): Selection {
   const request: NodeRequest[] = [];
-  const visited: number[] = [];
 
   const visit = (index: number, depth: number): Visit => {
     const node = lookup(index);
@@ -64,7 +61,6 @@ export function selectNodes(
     if (distance > view.range) return { ready: true, show: [] };
 
     const hasMesh = node.mesh !== undefined;
-    if (hasMesh) visited.push(index);
     const children = node.children ?? [];
     const refine = children.length > 0 && (!hasMesh || wantsChildren(node, distance, view));
 
@@ -93,7 +89,7 @@ export function selectNodes(
 
   const { show } = visit(rootIndex, 0);
   request.sort((a, b) => a.depth - b.depth || a.distance - b.distance);
-  return { show, request, visited };
+  return { show, request };
 }
 
 function wantsChildren(node: I3SNode, distance: number, view: SelectionView): boolean {

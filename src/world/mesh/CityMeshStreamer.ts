@@ -182,7 +182,7 @@ export class CityMeshStreamer implements GameSystem {
 
     this.shown = new Set(selection.show);
     for (const tile of this.tiles.values()) tile.mesh.visible = this.shown.has(tile.index);
-    for (const index of selection.visited) {
+    for (const index of this.shown) {
       const tile = this.tiles.get(index);
       if (tile) tile.lastUsed = this.clock;
     }
@@ -287,9 +287,9 @@ export class CityMeshStreamer implements GameSystem {
   }
 
   /**
-   * Drop the least recently used tiles once over budget. Tiles the current
-   * view still passes through (shown or possible stand-ins) are kept, so the
-   * cache can go over budget rather than reload them right away.
+   * Drop the least recently shown tiles once over budget. Tiles on screen and
+   * tiles that arrived this frame are kept. Hidden stand-ins go first: they
+   * are only requested again if their finer tiles disappear.
    */
   private evict(budget: number): void {
     if (this.bytes <= budget) return;
