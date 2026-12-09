@@ -4,6 +4,7 @@ import { ObstacleField, newObstacleId, type Obstacle } from './ai/obstacles';
 import { PedestrianSystem } from './ai/PedestrianSystem';
 import { RoadGraph } from './ai/RoadGraph';
 import { TrafficSystem } from './ai/TrafficSystem';
+import { AudioSystem, type SoundState } from './audio/AudioSystem';
 import { Game } from './core/Game';
 import type { GameSystem } from './core/GameSystem';
 import { FreeFlyCamera } from './debug/FreeFlyCamera';
@@ -16,14 +17,17 @@ import { PLAYER } from './player/playerConfig';
 import { DebugOverlay } from './ui/DebugOverlay';
 import { Hud } from './ui/Hud';
 import { StartOverlay } from './ui/StartOverlay';
-import { CAR_COLOURS } from './vehicles/CarModel';
+import { CAR_COLOURS, setCarLightLevel } from './vehicles/CarModel';
 import { ChaseCamera } from './vehicles/ChaseCamera';
 import { findParkingSpots } from './vehicles/parkedCars';
 import type { Vehicle } from './vehicles/Vehicle';
 import { CAR } from './vehicles/vehicleConfig';
 import { VehicleSystem } from './vehicles/VehicleSystem';
+import { formatClock, WEATHER_KINDS, type WeatherKind } from './world/atmosphere';
 import { CityStreamer } from './world/CityStreamer';
 import { Environment } from './world/Environment';
+import { Rain } from './world/Rain';
+import { StreetLights } from './world/StreetLights';
 import type { MapManifest, RoadNetwork } from './world/mapFormat';
 
 /** Where the player starts: the paved square south of the cathedral (local east/north metres, heading in degrees). */
@@ -61,6 +65,26 @@ function spawnFromUrl(): typeof SPAWN {
   const [east, north, heading] = values as [number, number, number];
   return { east, north, heading };
 }
+
+/** Optional `?time=21.5` (hours) and `?weather=rain` URL parameters. */
+function atmosphereFromUrl(): { time?: number; weather?: WeatherKind } {
+  const params = new URLSearchParams(window.location.search);
+  const time = Number(params.get('time'));
+  const weather = params.get('weather');
+  return {
+    ...(params.has('time') && Number.isFinite(time) ? { time } : {}),
+    ...((WEATHER_KINDS as readonly string[]).includes(weather ?? '')
+      ? { weather: weather as WeatherKind }
+      : {}),
+  };
+}
+
+const WEATHER_NAMES: Record<WeatherKind, string> = {
+  clear: 'Clear',
+  cloudy: 'Cloudy',
+  rain: 'Rain',
+  fog: 'Fog',
+};
 
 function showFatalError(message: string): void {
   const box = document.createElement('div');
@@ -329,11 +353,51 @@ function bootstrap(): void {
   fly.enabled = false;
   game.addSystem(city);
   const environment = game.addSystem(new Environment(game.scene, game.renderer, game.camera));
+  const initialAtmosphere = atmosphereFromUrl();
+  if (initialAtmosphere.time !== undefined) environment.hours = ((initialAtmosphere.time % 24) + 24) % 24;
+  if (initialAtmosphere.weather) environment.setWeather(initialAtmosphere.weather, true);
+  game.addSystem(
+    new Rain(
+      game.scene,
+      game.camera,
+      () => environment.conditions.rain,
+      () => 0.25 + 0.75 * environment.conditions.daylight,
+    ),
+  );
 
   let status = (): string => '';
   game.addSystem(new DebugOverlay(uiRoot, game.renderer, game.camera, game.input, () => status()));
   const hud = new Hud(uiRoot);
   const startOverlay = new StartOverlay(uiRoot, game.input);
+
+  // Sound may only start after a user gesture; the "click to play" is one.
+  let soundState = (): SoundState => ({
+    daylight: environment.conditions.daylight,
+    rain: environment.conditions.rain,
+  });
+  const audio = game.addSystem(new AudioSystem(game.input, () => soundState()));
+  window.addEventListener('pointerdown', () => {
+    audio.start();
+  });
+
+  // Time and weather keys, and passing the conditions on to everything that reacts to them.
+  const lighting: { streetLights?: StreetLights; vehicles?: VehicleSystem } = {};
+  game.addSystem({
+    name: 'atmosphere-control',
+    update: () => {
+      const input = game.input;
+      if (input.wasPressed('KeyT')) {
+        environment.advanceHours(input.isDown('ShiftLeft') || input.isDown('ShiftRight') ? -1 : 1);
+      }
+      if (input.wasPressed('KeyY')) environment.nextWeather();
+      const { night, wetness } = environment.conditions;
+      city.setConditions(night, wetness);
+      setCarLightLevel(night);
+      lighting.streetLights?.setNight(night);
+      lighting.vehicles?.setNight(night);
+      hud.setClock(`${formatClock(environment.hours)} · ${WEATHER_NAMES[environment.weather]}`);
+    },
+  });
 
   const attribution = document.createElement('div');
   attribution.className = 'attribution';
@@ -378,6 +442,22 @@ function bootstrap(): void {
 
     startOverlay.setStatus('Parking cars…');
     const { vehicles, network } = await addVehicles(game, city, manifest, { ...parts, modes }, hud);
+    const terrain = city.terrain;
+    if (terrain) {
+      lighting.streetLights = game.addSystem(
+        new StreetLights(game.scene, game.camera, network, (east, north) => terrain.heightAt(east, north)),
+      );
+    }
+    lighting.vehicles = vehicles;
+    soundState = () => {
+      const driving = vehicles.driving;
+      const base = { daylight: environment.conditions.daylight, rain: environment.conditions.rain };
+      if (!driving) return base;
+      const velocity = driving.physics.body.linvel();
+      const heading = driving.heading;
+      const slip = Math.abs(velocity.x * Math.cos(heading) - velocity.z * Math.sin(heading));
+      return { ...base, driving: { speed: Math.abs(driving.speed), throttle: driving.input.throttle, slip } };
+    };
     startOverlay.setStatus('Bringing the streets to life…');
     const { traffic, pedestrians } = await addPeople(game, city, network, parts, vehicles);
     status = () => {
@@ -395,7 +475,18 @@ function bootstrap(): void {
     // `?debug` exposes the main objects in the browser console for tinkering.
     if (new URLSearchParams(window.location.search).has('debug')) {
       Object.assign(window, {
-        paderCity: { game, city, player, vehicles, traffic, pedestrians, modes, fly, physics: parts.physics },
+        paderCity: {
+          game,
+          city,
+          player,
+          vehicles,
+          traffic,
+          pedestrians,
+          modes,
+          fly,
+          environment,
+          physics: parts.physics,
+        },
       });
     }
 
@@ -416,6 +507,7 @@ function bootstrap(): void {
     import.meta.hot.dispose(() => {
       startOverlay.dispose();
       hud.dispose();
+      audio.dispose();
       attribution.remove();
       game.dispose();
     });

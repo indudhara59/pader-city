@@ -1,4 +1,4 @@
-import { Vector3, type Scene } from 'three';
+import { Object3D, SpotLight, Vector3, type Scene } from 'three';
 import type { GameSystem } from '../core/GameSystem';
 import type { Input } from '../core/Input';
 import type { PhysicsWorld } from '../physics/PhysicsWorld';
@@ -24,6 +24,9 @@ export class VehicleSystem implements GameSystem {
   /** False while another mode (e.g. the free camera) owns the controls. */
   enabled = true;
   private sinceEntered = 0;
+  /** Headlight beam of the car being driven (one light, so it stays cheap). */
+  private readonly beam = new SpotLight(0xfff4e0, 0, 70, 0.55, 0.45, 1.4);
+  private readonly beamTarget = new Object3D();
 
   constructor(
     private readonly physics: PhysicsWorld,
@@ -35,6 +38,11 @@ export class VehicleSystem implements GameSystem {
     private readonly hud: Hud,
     private readonly groundHeightAt: (x: number, z: number) => number | undefined,
   ) {}
+
+  /** Switch the driven car's headlight beam on at night (0 = day, 1 = night). */
+  setNight(night: number): void {
+    this.beam.intensity = night > 0.3 ? 60 * night : 0;
+  }
 
   spawn(position: Vector3, heading: number, color: number): Vehicle {
     const vehicle = new Vehicle(this.physics, this.scene, position, heading, color);
@@ -113,6 +121,10 @@ export class VehicleSystem implements GameSystem {
   private enter(vehicle: Vehicle): void {
     this.driving = vehicle;
     this.sinceEntered = 0;
+    this.beam.position.set(0, 0, -2.1);
+    this.beamTarget.position.set(0, -1.2, -14);
+    this.beam.target = this.beamTarget;
+    vehicle.model.root.add(this.beam, this.beamTarget);
     this.player.setInVehicle(true);
     this.follow.active = false;
     this.chase.follow(vehicle);
@@ -144,6 +156,7 @@ export class VehicleSystem implements GameSystem {
     exitPoint.y = (surface ?? exitPoint.y) + 0.05;
 
     vehicle.input = PARKED;
+    vehicle.model.root.remove(this.beam, this.beamTarget);
     this.driving = undefined;
     this.chase.target = undefined;
     this.player.setInVehicle(false);

@@ -1,8 +1,10 @@
-/** On-screen game info: speedometer while driving and context hints such as "F get in". */
+/** On-screen game info: clock and weather, speedometer while driving, and hints such as "F get in". */
 export class Hud {
   private readonly root: HTMLDivElement;
   private readonly speed: HTMLDivElement;
   private readonly hint: HTMLDivElement;
+  private readonly clock: HTMLDivElement;
+  private lastClock = '';
   private lastSpeed = -1;
   private lastHint: string | undefined;
 
@@ -15,7 +17,9 @@ export class Hud {
     this.hint = document.createElement('div');
     this.hint.className = 'hud-hint';
     this.hint.hidden = true;
-    this.root.append(this.hint, this.speed);
+    this.clock = document.createElement('div');
+    this.clock.className = 'hud-clock';
+    this.root.append(this.hint, this.speed, this.clock);
     parent.appendChild(this.root);
   }
 
@@ -31,6 +35,13 @@ export class Hud {
     this.lastSpeed = rounded;
     this.speed.hidden = false;
     this.speed.innerHTML = `${rounded}<span>km/h</span>`;
+  }
+
+  /** Time and weather, top right (e.g. "21:30 · Rain"). */
+  setClock(text: string): void {
+    if (text === this.lastClock) return;
+    this.lastClock = text;
+    this.clock.textContent = text;
   }
 
   setHint(text: string | undefined): void {

@@ -37,6 +37,8 @@ export class CityMaterials {
     };
 
     const facade = drawFacade();
+    // Shared with the window shader patch below; changed at runtime by setConditions.
+    this.litFraction = { value: 0.45 };
     const overlay = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 };
 
     this.byName = {
@@ -44,6 +46,9 @@ export class CityMaterials {
         name: 'wall',
         map: track(facade.colour),
         roughnessMap: track(facade.roughness, false),
+        emissiveMap: track(facade.windows),
+        emissive: new Color(0xffc27a),
+        emissiveIntensity: 0,
         roughness: 1,
         metalness: 0,
         vertexColors: true,
@@ -81,6 +86,32 @@ export class CityMaterials {
         ...overlay,
       }),
     };
+
+    // Light only some windows: hash each window cell (one per bay and floor).
+    this.byName.wall.onBeforeCompile = (shader) => {
+      shader.uniforms['uLitFraction'] = this.litFraction;
+      shader.fragmentShader = `uniform float uLitFraction;\n${shader.fragmentShader}`.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        float windowHash = fract(sin(dot(floor(vEmissiveMapUv), vec2(12.9898, 78.233))) * 43758.5453);
+        totalEmissiveRadiance *= step(windowHash, uLitFraction) * (0.6 + 0.8 * fract(windowHash * 7.13));`,
+      );
+    };
+  }
+
+  /**
+   * Adapt to time of day and weather: windows light up at night (a random
+   * share of them, different per window), and roads, pavements and roofs get
+   * darker and shinier when wet.
+   */
+  setConditions(night: number, wetness: number): void {
+    const { wall, roof, road, paving } = this.byName;
+    wall.emissiveIntensity = night * 1.4;
+    roof.roughness = lerp(0.75, 0.42, wetness);
+    road.roughness = lerp(0.92, 0.32, wetness);
+    road.color.setScalar(lerp(1, 0.5, wetness));
+    paving.roughness = lerp(0.88, 0.45, wetness);
+    paving.color.setScalar(lerp(1, 0.6, wetness));
   }
 
   /** Material for a chunk mesh part, by the name the pipeline gave it. */
@@ -88,11 +119,15 @@ export class CityMaterials {
     return (this.byName as Record<string, Material | undefined>)[name];
   }
 
+  private readonly litFraction: { value: number };
+
   dispose(): void {
     for (const material of Object.values(this.byName)) material.dispose();
     for (const texture of this.textures) texture.dispose();
   }
 }
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 function canvas(size: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const element = document.createElement('canvas');
@@ -124,10 +159,13 @@ function speckle(
  * light so the per-building vertex colour sets the plaster tone; the glass
  * stays dark and gets a low roughness so it reflects the sky.
  */
-function drawFacade(): { colour: CanvasTexture; roughness: CanvasTexture } {
+function drawFacade(): { colour: CanvasTexture; roughness: CanvasTexture; windows: CanvasTexture } {
   const size = 256;
   const [colourCanvas, c] = canvas(size);
   const [roughCanvas, r] = canvas(size);
+  const [windowCanvas, w] = canvas(size);
+  w.fillStyle = '#000';
+  w.fillRect(0, 0, size, size);
 
   // Plaster.
   c.fillStyle = '#d9d5cd';
@@ -166,6 +204,15 @@ function drawFacade(): { colour: CanvasTexture; roughness: CanvasTexture } {
   r.fillStyle = 'rgb(0,40,0)';
   r.fillRect(x0 + frame, yTop + frame, x1 - x0 - frame * 2, yBottom - yTop - frame * 2);
 
+  // Night glow mask: the glass, warmer towards the bottom like a lit room.
+  const glow = w.createLinearGradient(0, yTop, 0, yBottom);
+  glow.addColorStop(0, '#b08a60');
+  glow.addColorStop(1, '#ffffff');
+  w.fillStyle = glow;
+  w.fillRect(x0 + frame, yTop + frame, x1 - x0 - frame * 2, yBottom - yTop - frame * 2);
+  w.fillStyle = '#000';
+  w.fillRect((x0 + x1) / 2 - 2, yTop, 4, yBottom - yTop);
+
   // Sill.
   c.fillStyle = '#c9c5bd';
   c.fillRect(x0 - 6, yBottom, x1 - x0 + 12, 5);
@@ -176,7 +223,11 @@ function drawFacade(): { colour: CanvasTexture; roughness: CanvasTexture } {
   c.fillStyle = 'rgba(0,0,0,0.06)';
   c.fillRect(0, size - 3, size, 3);
 
-  return { colour: new CanvasTexture(colourCanvas), roughness: new CanvasTexture(roughCanvas) };
+  return {
+    colour: new CanvasTexture(colourCanvas),
+    roughness: new CanvasTexture(roughCanvas),
+    windows: new CanvasTexture(windowCanvas),
+  };
 }
 
 /** Clay tiles: 8 rows per 2 m with staggered tile edges. Kept light for tinting. */

@@ -34,9 +34,6 @@ export const CONFIG = {
     minHeightAboveGround: 1.7,
   },
   world: {
-    /** Sun direction expressed as elevation/azimuth in degrees. */
-    sunElevation: 28,
-    sunAzimuth: 300,
     groundSize: 8000,
     /** Linear fog range in metres; hides where map streaming ends. */
     fogNear: 250,
