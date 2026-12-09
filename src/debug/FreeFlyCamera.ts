@@ -23,10 +23,20 @@ export class FreeFlyCamera implements GameSystem {
   constructor(
     private readonly camera: PerspectiveCamera,
     private readonly input: Input,
+    /** Ground height at a world x/z, or undefined where unknown. */
+    private readonly groundHeightAt: (x: number, z: number) => number | undefined = () => 0,
   ) {
     this.euler.setFromQuaternion(camera.quaternion, 'YXZ');
     this.yaw = this.euler.y;
     this.pitch = this.euler.x;
+  }
+
+  /** Adopt the camera's current orientation after it was moved from outside. */
+  syncFromCamera(): void {
+    this.euler.setFromQuaternion(this.camera.quaternion, 'YXZ');
+    this.yaw = this.euler.y;
+    this.pitch = this.euler.x;
+    this.velocity.set(0, 0, 0);
   }
 
   /** Current movement speed in m/s, shown in the debug overlay. */
@@ -68,8 +78,10 @@ export class FreeFlyCamera implements GameSystem {
     this.camera.position.addScaledVector(this.velocity, dt);
 
     // Never go below the ground.
-    if (this.camera.position.y < 1.6) {
-      this.camera.position.y = 1.6;
+    const position = this.camera.position;
+    const ground = this.groundHeightAt(position.x, position.z);
+    if (ground !== undefined && position.y < ground + cfg.minHeightAboveGround) {
+      position.y = ground + cfg.minHeightAboveGround;
       this.velocity.y = Math.max(0, this.velocity.y);
     }
   }
