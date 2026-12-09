@@ -164,6 +164,7 @@ export class CityMeshStreamer implements GameSystem {
     const fov = (this.camera.fov * Math.PI) / 180;
     const viewportHeight = Math.max(1, window.innerHeight);
 
+    const focalPixels = viewportHeight / (2 * Math.tan(fov / 2));
     const selection = selectNodes(
       source.info.rootIndex,
       (index) => source.node(index),
@@ -172,7 +173,7 @@ export class CityMeshStreamer implements GameSystem {
         east: this.origin.easting + this.cameraPosition.x,
         north: this.origin.northing - this.cameraPosition.z,
         up: this.origin.height + this.cameraPosition.y,
-        focalPixels: viewportHeight / (2 * Math.tan(fov / 2)),
+        focalPixels,
         detail: settings.detail,
         range: this.visibleRange(),
         maxFallbackRadius: MESH_STREAMING.maxFallbackRadius,
@@ -192,7 +193,14 @@ export class CityMeshStreamer implements GameSystem {
       const retryAt = this.failedUntil.get(request.index);
       if (retryAt !== undefined && this.clock < retryAt) continue;
       const node = source.node(request.index);
-      if (node) this.load(source, node, textureSizeFor(request.distance, settings.maxTextureSize));
+      if (!node) continue;
+      const textureSize = textureSizeFor(
+        boundingRadius(node),
+        request.distance,
+        focalPixels,
+        settings.maxTextureSize,
+      );
+      this.load(source, node, textureSize);
     }
 
     this.evict(settings.memoryBudget);
@@ -309,11 +317,12 @@ export class CityMeshStreamer implements GameSystem {
 }
 
 /**
- * Texture size limit by distance: distant tiles cover few pixels on screen,
- * so full-size photos would only cost memory.
+ * Texture size for a tile: about one texel per screen pixel the tile covers
+ * when it is loaded (rounded down to a power of two), within [256, max].
+ * Distant tiles cover few pixels, so full-size photos would only cost memory.
  */
-export function textureSizeFor(distance: number, max: number): number {
-  if (distance < 150) return max;
-  if (distance < 600) return Math.max(256, max / 2);
-  return Math.max(256, max / 4);
+export function textureSizeFor(radius: number, distance: number, focalPixels: number, max: number): number {
+  const screen = (2 * radius * focalPixels) / Math.max(distance, 1);
+  const size = 2 ** Math.floor(Math.log2(Math.max(1, screen)));
+  return Math.min(max, Math.max(256, size));
 }

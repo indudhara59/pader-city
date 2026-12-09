@@ -135,10 +135,13 @@ describe('i3s helpers', () => {
 });
 
 describe('textureSizeFor', () => {
-  it('uses smaller textures for distant tiles', () => {
-    expect(textureSizeFor(50, 1024)).toBe(1024);
-    expect(textureSizeFor(300, 1024)).toBe(512);
-    expect(textureSizeFor(1000, 1024)).toBe(256);
-    expect(textureSizeFor(1000, 512)).toBe(256);
+  it('matches the texture to the screen size of the tile', () => {
+    // A 40 m tile 30 m away covers ~2000 px: capped at the quality limit.
+    expect(textureSizeFor(40, 30, 866, 1024)).toBe(1024);
+    // 100 m away: ~690 px → 512.
+    expect(textureSizeFor(40, 100, 866, 1024)).toBe(512);
+    // Far away tiles never go below 256.
+    expect(textureSizeFor(40, 2000, 866, 1024)).toBe(256);
+    expect(textureSizeFor(40, 0, 866, 512)).toBe(512);
   });
 });
