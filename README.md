@@ -6,10 +6,10 @@ Walk, drive and explore a recreation of the real city centre — the Dom, the Ra
 Westernstraße, the Pader springs, the Hauptbahnhof and the university campus — built
 from open geodata.
 
-> Status: **Stage 3 — vehicles.** About 2.5 × 2 km of the city centre is in the game:
-> real terrain, 9,000+ buildings, roads, pavements, squares and water. You explore it on
-> foot as a third-person character, or get into one of the cars parked on real streets
-> and drive.
+> Status: **Stage 4 — traffic and pedestrians.** About 2.5 × 2 km of the city centre is
+> in the game: real terrain, 9,000+ buildings, roads, pavements, squares and water. You
+> explore it on foot or by car, among AI traffic on the real street network and people
+> walking on footpaths, squares and pavements.
 
 ## Play locally
 
@@ -46,7 +46,8 @@ URL options (positions in metres from the cathedral; heading 0 = north, 90 = eas
 - `?spawn=east,north,heading` — player start, e.g. `?spawn=900,-1150,150` at the university
 - `?cam=east,north,height,heading,pitch` — start in the free camera at a viewpoint,
   e.g. `?cam=900,-1150,60,150,-20`
-- `?debug` — exposes `paderCity` (game, player, vehicles, physics) in the browser console
+- `?debug` — exposes `paderCity` (game, player, vehicles, traffic, pedestrians, physics) in the
+  browser console
 
 ## Scripts
 
@@ -82,7 +83,7 @@ src/
   world/     terrain, buildings, roads
   player/    character controller
   vehicles/  car physics
-  ai/        traffic and pedestrians
+  ai/        road graph, route following, traffic and pedestrians
   ui/        HUD, menus, overlays
   debug/     developer tools (free-fly camera)
 public/assets/map/  generated map data (see "The map")
@@ -153,7 +154,27 @@ it from [Mixamo](https://www.mixamo.com) with those three clips and point the sc
 - `ChaseCamera` swings behind the car, follows the direction of travel when reversing,
   lets you look around with the mouse and recentres afterwards.
 - Parked cars are placed at the kerb of real streets near the start, on the right-hand
-  side and facing along the street (`findParkingSpots` in `parkedCars.ts`).
+  side, half on the pavement and facing along the street (`findParkingSpots` in
+  `parkedCars.ts`), which leaves the lane free for traffic.
+
+## Traffic and pedestrians
+
+Both use the road graph exported by the map pipeline (`roads.json`), built into a
+`RoadGraph` for driving (lanes on the right, one-way streets, German default speed limits)
+or for walking (footpaths, steps, squares and the pavements of quieter streets).
+`RouteFollower` turns a route through the graph into a smooth path: each edge is offset
+to its lane and corners are rounded with curves, planned ~40 m ahead.
+
+- **Traffic** (`TrafficSystem`): up to 16 cars within ~250 m of the player. Speed comes
+  from the street's limit, the driver's temperament and the next corner; distance to the
+  car, person or player ahead is kept with the Intelligent Driver Model. At junctions cars
+  give way to one that is closer to the junction, with a fixed tie-break so waiting cars
+  never block each other for long. Cars are kinematic bodies, so you can bump into them.
+  A headless 9-minute simulation over three parts of the city had no stuck cars.
+- **Pedestrians** (`PedestrianSystem`): up to 26 people within ~150 m, with varied
+  clothing tints, sizes and walking speeds. They wait for cars, step aside from a fast car
+  coming at them, and block the player on foot.
+- Agents are spawned out of sight and recycled as the player moves.
 
 ## Roadmap
 
@@ -163,7 +184,7 @@ it from [Mixamo](https://www.mixamo.com) with those three clips and point the sc
 | 1     | `stage-1/world`       | Real Paderborn terrain, buildings and roads               | ✅ Done |
 | 2     | `stage-2/player`      | Third-person character with animations and follow camera  | ✅ Done |
 | 3     | `stage-3/vehicles`    | Drivable car, entering/exiting, driving physics           | ✅ Done |
-| 4     | `stage-4/traffic-npc` | Traffic on the real road network, pedestrians             | Planned |
+| 4     | `stage-4/traffic-npc` | Traffic on the real road network, pedestrians             | ✅ Done |
 | 5     | `stage-5/atmosphere`  | Day/night cycle, weather, city sounds, landmark detail    | Planned |
 | 6     | `stage-6/gameplay`    | HUD, minimap, missions                                    | Planned |
 | 7     | `stage-7/polish`      | Performance, menus, save/load                             | Planned |
