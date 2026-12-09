@@ -27,6 +27,8 @@ export interface MapManifest {
   chunks: ChunkInfo[];
   /** Path of the road network JSON, relative to the manifest. */
   roads: string;
+  /** Path of trees and street furniture (added in format 1.1; absent in older builds). */
+  features?: string;
   attribution: string[];
   generatedAt: string;
 }
@@ -60,7 +62,16 @@ export interface ChunkInfo {
 }
 
 /** Material names used by chunk meshes; the game swaps in its own materials by name. */
-export const CHUNK_MATERIALS = ['wall', 'roof', 'road', 'paving', 'water'] as const;
+export const CHUNK_MATERIALS = [
+  'wall',
+  'roof',
+  'road',
+  'paving',
+  'water',
+  'marking',
+  'stone',
+  'slate',
+] as const;
 export type ChunkMaterialName = (typeof CHUNK_MATERIALS)[number];
 
 export interface RoadNetwork {
@@ -81,6 +92,16 @@ export interface RoadWay {
   /** Indices into RoadNetwork.nodes. */
   nodes: number[];
 }
+
+/** Trees and street furniture placed by the pipeline. Positions are local east/north/up. */
+export interface MapFeatures {
+  /** [east, north, up, scale, variant] — variant 0 = broadleaf, 1 = conifer. */
+  trees: [number, number, number, number, number][];
+  /** [kind, east, north, up, heading] — heading in radians, 0 = north. */
+  furniture: [FurnitureKind, number, number, number, number][];
+}
+
+export type FurnitureKind = 'bench' | 'bollard' | 'bus_stop';
 
 export function chunkId(i: number, j: number): string {
   return `${i}_${j}`;

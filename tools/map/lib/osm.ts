@@ -5,6 +5,7 @@ interface OverpassNode {
   id: number;
   lat: number;
   lon: number;
+  tags?: Record<string, string>;
 }
 interface OverpassWay {
   type: 'way';
@@ -36,9 +37,18 @@ export interface OsmArea {
   outers: [number, number][][];
 }
 
+/** A tagged node such as a tree, bench or pedestrian crossing. */
+export interface OsmPoint {
+  id: number;
+  tags: Record<string, string>;
+  /** Local east/north. */
+  point: [number, number];
+}
+
 export interface OsmData {
   ways: OsmWay[];
   areas: OsmArea[];
+  points: OsmPoint[];
 }
 
 export function overpassQuery([south, west, north, east]: [number, number, number, number]): string {
@@ -49,6 +59,21 @@ export function overpassQuery([south, west, north, east]: [number, number, numbe
   way["natural"="water"](${bbox});
   relation["natural"="water"](${bbox});
   way["waterway"~"^(river|stream|canal)$"](${bbox});
+  node["natural"="tree"](${bbox});
+  way["natural"="tree_row"](${bbox});
+  way["leisure"~"^(park|garden|playground)$"](${bbox});
+  relation["leisure"="park"](${bbox});
+  way["landuse"~"^(grass|forest|meadow|recreation_ground|village_green|cemetery)$"](${bbox});
+  way["natural"~"^(wood|scrub)$"](${bbox});
+  relation["natural"="wood"](${bbox});
+  relation["landuse"="forest"](${bbox});
+  node["highway"~"^(crossing|bus_stop)$"](${bbox});
+  node["amenity"="bench"](${bbox});
+  node["barrier"="bollard"](${bbox});
+  way["amenity"~"^(place_of_worship|townhall)$"](${bbox});
+  relation["amenity"~"^(place_of_worship|townhall)$"](${bbox});
+  way["building"~"^(cathedral|church|chapel)$"](${bbox});
+  relation["building"~"^(cathedral|church|chapel)$"](${bbox});
 );
 out body;
 >;
@@ -60,8 +85,13 @@ export function parseOverpass(json: unknown): OsmData {
   if (!Array.isArray(elements)) throw new Error('Overpass response has no elements array');
 
   const nodes = new Map<number, [number, number]>();
+  const points: OsmPoint[] = [];
   for (const element of elements) {
-    if (element.type === 'node') nodes.set(element.id, lonLatToLocal(element.lon, element.lat));
+    if (element.type !== 'node') continue;
+    const point = lonLatToLocal(element.lon, element.lat);
+    nodes.set(element.id, point);
+    if (element.tags && Object.keys(element.tags).length > 0)
+      points.push({ id: element.id, tags: element.tags, point });
   }
 
   const waysById = new Map<number, OsmWay>();
@@ -103,7 +133,7 @@ export function parseOverpass(json: unknown): OsmData {
     if (way.closed) areas.push({ id: way.id, tags: way.tags, outers: [way.points.slice(0, -1)] });
   }
 
-  return { ways, areas };
+  return { ways, areas, points };
 }
 
 /** Join way segments that share end nodes into closed rings (multipolygon assembly). */
