@@ -68,6 +68,11 @@ export class PlayerController implements GameSystem {
     return this.character.root.position;
   }
 
+  /** Facing direction (radians, 0 = north). */
+  get heading(): number {
+    return this.facing;
+  }
+
   get speed(): number {
     return this.horizontalSpeed;
   }
@@ -104,6 +109,7 @@ export class PlayerController implements GameSystem {
 
   /** Place the player with their feet at `feet`, facing `heading` (radians). */
   teleport(feet: Vector3, heading = this.facing): void {
+    if (!Number.isFinite(feet.x) || !Number.isFinite(feet.y) || !Number.isFinite(feet.z)) return;
     this.current.set(feet.x, feet.y + this.centreOffset, feet.z);
     this.previous.copy(this.current);
     this.body.setTranslation(this.current, true);
@@ -116,8 +122,16 @@ export class PlayerController implements GameSystem {
   /** Height of the highest solid surface (terrain or roof) at x/z, if any. */
   surfaceHeightAt(x: number, z: number): number | undefined {
     const top = 600;
-    const hit = this.physics.castRay({ x, y: top, z }, { x: 0, y: -1, z: 0 }, top * 2);
-    return hit ? top - hit.distance : undefined;
+    // A perfectly vertical ray can slip through a shared triangle edge of the
+    // terrain; nudging it a few millimetres avoids that.
+    for (const [dx, dz] of [
+      [0, 0],
+      [0.003, 0.007],
+    ] as const) {
+      const hit = this.physics.castRay({ x: x + dx, y: top, z: z + dz }, { x: 0, y: -1, z: 0 }, top * 2);
+      if (hit) return top - hit.distance;
+    }
+    return undefined;
   }
 
   /** If the player ended up inside a building (e.g. spawned there), move them on top of it. */

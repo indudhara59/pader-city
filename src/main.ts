@@ -5,7 +5,12 @@ import { PedestrianSystem } from './ai/PedestrianSystem';
 import { RoadGraph } from './ai/RoadGraph';
 import { TrafficSystem } from './ai/TrafficSystem';
 import { AudioSystem, type SoundState } from './audio/AudioSystem';
+import { MissionSystem } from './game/MissionSystem';
+import { MISSIONS, type MissionContext } from './game/missions';
+import { StandingPerson } from './game/StandingPerson';
+import { loadSettings, saveSettings, type Settings } from './game/storage';
 import { Game } from './core/Game';
+import { createRandom } from './core/random';
 import type { GameSystem } from './core/GameSystem';
 import { FreeFlyCamera } from './debug/FreeFlyCamera';
 import { CityColliders } from './physics/CityColliders';
@@ -16,7 +21,8 @@ import { PlayerController } from './player/PlayerController';
 import { PLAYER } from './player/playerConfig';
 import { DebugOverlay } from './ui/DebugOverlay';
 import { Hud } from './ui/Hud';
-import { StartOverlay } from './ui/StartOverlay';
+import { Menu } from './ui/Menu';
+import { Minimap, type MapMarker } from './ui/Minimap';
 import { CAR_COLOURS, setCarLightLevel } from './vehicles/CarModel';
 import { ChaseCamera } from './vehicles/ChaseCamera';
 import { findParkingSpots } from './vehicles/parkedCars';
@@ -145,7 +151,7 @@ async function startPlaying(
   city: CityStreamer,
   manifest: MapManifest,
   fly: FreeFlyCamera,
-  overlay: StartOverlay,
+  overlay: Menu,
 ): Promise<{
   colliders: CityColliders;
   player: PlayerController;
@@ -336,6 +342,99 @@ async function addPeople(
   return { traffic, pedestrians };
 }
 
+/** Missions, the minimap and the city map. */
+async function addGameplay(
+  game: Game,
+  city: CityStreamer,
+  manifest: MapManifest,
+  network: RoadNetwork,
+  parts: { player: PlayerController; physics: PhysicsWorld; modes: ModeSwitch },
+  vehicles: VehicleSystem,
+  hud: Hud,
+  uiRoot: HTMLElement,
+): Promise<MissionSystem> {
+  const terrain = city.terrain;
+  if (!terrain) throw new Error('Terrain is not loaded');
+  const character = await game.assets.loadGLTF(PLAYER.modelUrl);
+  const random = createRandom(Date.now() % 100000);
+  const forward = new Vector3();
+  const playerPosition = (): [number, number] => {
+    const at = vehicles.driving?.position ?? parts.player.feet;
+    return [at.x, -at.z];
+  };
+
+  const context: MissionContext = {
+    playerPosition,
+    onFoot: () => !vehicles.driving,
+    car: () => (vehicles.driving ? { speed: vehicles.driving.speed } : undefined),
+    cameraForward: () => {
+      game.camera.getWorldDirection(forward);
+      const length = Math.hypot(forward.x, forward.z) || 1;
+      return [forward.x / length, -forward.z / length];
+    },
+    groundAt: (east, north) => terrain.heightAt(east, north),
+    random,
+    drive: new RoadGraph(network, 'drive'),
+    walk: new RoadGraph(network, 'walk'),
+    spawnCar: (east, north, heading, colour) => {
+      vehicles.spawn(
+        new Vector3(east, terrain.heightAt(east, north) + CAR.groundOffset + 0.05, -north),
+        heading,
+        colour,
+      );
+    },
+    spawnPerson: () => new StandingPerson(game.scene, character),
+    wasPressed: (code) => game.input.wasPressed(code),
+    notify: (text) => {
+      hud.notify(text);
+    },
+    flash: () => {
+      hud.flash();
+    },
+  };
+
+  const missions = game.addSystem(new MissionSystem(game.scene, context, hud));
+  const colours = new Map(MISSIONS.map((def) => [def.id, `#${def.colour.toString(16).padStart(6, '0')}`]));
+  const cameraDirection = new Vector3();
+  game.addSystem(
+    new Minimap(uiRoot, manifest, network, game.input, () => {
+      const [east, north] = playerPosition();
+      game.camera.getWorldDirection(cameraDirection);
+      const markers: MapMarker[] = [];
+      if (missions.active) {
+        for (const target of missions.active.mission.objective().targets) {
+          markers.push({ at: target.at, colour: '#ffd23f', label: target.label, kind: 'target' });
+        }
+      } else {
+        for (const entry of missions.available) {
+          markers.push({
+            at: entry.at,
+            colour: colours.get(entry.def.id) ?? '#fff',
+            label: entry.def.title,
+            kind: 'start',
+          });
+        }
+      }
+      return {
+        east,
+        north,
+        heading: vehicles.driving?.heading ?? parts.player.heading,
+        cameraHeading: Math.atan2(-cameraDirection.x, -cameraDirection.z),
+        driving: vehicles.driving !== undefined,
+        markers,
+      };
+    }),
+  );
+  // Missions only react to keys while the player is in control.
+  game.addSystem({
+    name: 'mission-gate',
+    update: () => {
+      missions.enabled = !parts.modes.flying;
+    },
+  });
+  return missions;
+}
+
 function bootstrap(): void {
   const canvas = document.querySelector<HTMLCanvasElement>('#game');
   const uiRoot = document.querySelector<HTMLElement>('#ui-root');
@@ -368,9 +467,11 @@ function bootstrap(): void {
   );
 
   let status = (): string => '';
-  game.addSystem(new DebugOverlay(uiRoot, game.renderer, game.camera, game.input, () => status()));
+  const debugOverlay = game.addSystem(
+    new DebugOverlay(uiRoot, game.renderer, game.camera, game.input, () => status()),
+  );
+  debugOverlay.setVisible(new URLSearchParams(window.location.search).has('debug'));
   const hud = new Hud(uiRoot);
-  const startOverlay = new StartOverlay(uiRoot, game.input);
 
   // Sound may only start after a user gesture; the "click to play" is one.
   let soundState = (): SoundState => ({
@@ -381,6 +482,41 @@ function bootstrap(): void {
   window.addEventListener('pointerdown', () => {
     audio.start();
   });
+
+  // Settings (saved in the browser) and the pause menu.
+  let missions: MissionSystem | undefined;
+  const applySettings = (settings: Settings) => {
+    game.input.sensitivity = settings.mouseSensitivity;
+    audio.setVolume(settings.volume);
+    const high = settings.quality === 'high';
+    game.renderer.setPixelRatio(
+      high ? Math.min(window.devicePixelRatio, 2) : Math.min(window.devicePixelRatio, 1),
+    );
+    game.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    game.renderer.shadowMap.enabled = high;
+  };
+  const settings = loadSettings();
+  applySettings(settings);
+  const startOverlay = new Menu(
+    uiRoot,
+    game.input,
+    settings,
+    {
+      onSettings: (changed) => {
+        applySettings(changed);
+        saveSettings(changed);
+      },
+      onAbandonMission: () => missions?.abandon(),
+      onPause: (paused) => {
+        game.paused = paused;
+        audio.setSuspended(paused);
+      },
+    },
+    () => ({
+      progress: missions?.progress ?? { money: 0, completed: {}, best: {} },
+      missionActive: missions?.active !== undefined,
+    }),
+  );
 
   // Time and weather keys, and passing the conditions on to everything that reacts to them.
   const lighting: { streetLights?: StreetLights; vehicles?: VehicleSystem } = {};
@@ -471,6 +607,9 @@ function bootstrap(): void {
     }
     startOverlay.setStatus('Bringing the streets to life…');
     const { traffic, pedestrians } = await addPeople(game, city, network, parts, vehicles);
+
+    startOverlay.setStatus('Preparing missions…');
+    missions = await addGameplay(game, city, manifest, network, { ...parts, modes }, vehicles, hud, uiRoot);
     status = () => {
       const world =
         `chunks ${city.loadedCount} · colliders ${colliders.activeCount}\n` +
@@ -496,6 +635,7 @@ function bootstrap(): void {
           modes,
           fly,
           environment,
+          missions,
           physics: parts.physics,
         },
       });
