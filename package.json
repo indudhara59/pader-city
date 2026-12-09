@@ -10,25 +10,43 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tools",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "map:fetch": "tsx tools/map/fetch.ts",
+    "map:build": "tsx tools/map/build.ts",
+    "map": "npm run map:fetch && npm run map:build"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@types/earcut": "^3.0.0",
+    "@types/node": "^26.6.11",
+    "@types/proj4": "^2.5.6",
     "@types/three": "^0.187.0",
+    "earcut": "^3.2.4",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
+    "geotiff": "^3.0.5",
     "globals": "^17.15.0",
+    "meshoptimizer": "^1.3.0",
     "prettier": "^3.10.2",
+    "proj4": "^2.23.0",
+    "saxes": "^6.0.0",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

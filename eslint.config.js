@@ -22,6 +22,12 @@ export default tseslint.config(
     },
   },
   {
+    // Command-line pipeline scripts report progress on stdout.
+    files: ['tools/**/*.ts'],
+    languageOptions: { globals: globals.node },
+    rules: { 'no-console': 'off' },
+  },
+  {
     files: ['**/*.js'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },
