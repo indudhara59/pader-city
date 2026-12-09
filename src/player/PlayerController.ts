@@ -32,6 +32,7 @@ export class PlayerController implements GameSystem {
   private sprinting = false;
   private facing = 0;
   private horizontalSpeed = 0;
+  private inVehicle = false;
 
   constructor(
     private readonly physics: PhysicsWorld,
@@ -83,6 +84,24 @@ export class PlayerController implements GameSystem {
     return this.walkMode;
   }
 
+  /**
+   * Sitting in a car: the player is hidden, has no collision and does not
+   * move by itself (the vehicle system carries them along).
+   */
+  setInVehicle(inside: boolean): void {
+    this.inVehicle = inside;
+    this.active = !inside;
+    this.collider.setEnabled(!inside);
+    this.character.root.visible = !inside;
+    this.velocity.set(0, 0, 0);
+    this.horizontalSpeed = 0;
+    this.grounded = true;
+  }
+
+  get isInVehicle(): boolean {
+    return this.inVehicle;
+  }
+
   /** Place the player with their feet at `feet`, facing `heading` (radians). */
   teleport(feet: Vector3, heading = this.facing): void {
     this.current.set(feet.x, feet.y + this.centreOffset, feet.z);
@@ -117,6 +136,7 @@ export class PlayerController implements GameSystem {
 
   fixedUpdate(dt: number): void {
     this.previous.copy(this.current);
+    if (this.inVehicle) return;
 
     // Desired horizontal velocity from input, relative to the camera heading.
     let forward = 0;
@@ -186,6 +206,7 @@ export class PlayerController implements GameSystem {
   }
 
   update(dt: number, alpha: number): void {
+    if (this.inVehicle) return;
     if (this.active) {
       if (this.input.wasPressed('Space')) this.jumpQueued = true;
       if (this.input.wasPressed('KeyC')) this.walkMode = !this.walkMode;
