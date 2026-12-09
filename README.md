@@ -6,10 +6,10 @@ Walk, drive and explore a recreation of the real city centre — the Dom, the Ra
 Westernstraße, the Pader springs, the Hauptbahnhof and the university campus — built
 from open geodata.
 
-> Status: **Stage 4 — traffic and pedestrians.** About 2.5 × 2 km of the city centre is
+> Status: **Stage 5a — day, night and weather.** About 2.5 × 2 km of the city centre is
 > in the game: real terrain, 9,000+ buildings, roads, pavements, squares and water. You
-> explore it on foot or by car, among AI traffic on the real street network and people
-> walking on footpaths, squares and pavements.
+> explore it on foot or by car, among AI traffic and pedestrians, through a full day and
+> night cycle with changing weather and synthesised sound.
 
 ## Play locally
 
@@ -32,6 +32,9 @@ Open the printed URL (usually http://localhost:5173) and click to play.
 | Space       | Jump                                                        |
 | C           | Toggle walking / running                                    |
 | F           | Get in / out of a car                                       |
+| T / Shift+T | Clock forward / back one hour                               |
+| Y           | Next weather (clear → cloudy → rain → fog)                  |
+| M           | Sound on / off                                              |
 | Mouse wheel | Camera distance                                             |
 | F2          | Developer free camera; press again to drop the player there |
 | F3          | Toggle performance stats                                    |
@@ -46,6 +49,8 @@ URL options (positions in metres from the cathedral; heading 0 = north, 90 = eas
 - `?spawn=east,north,heading` — player start, e.g. `?spawn=900,-1150,150` at the university
 - `?cam=east,north,height,heading,pitch` — start in the free camera at a viewpoint,
   e.g. `?cam=900,-1150,60,150,-20`
+- `?time=21.5&weather=rain` — start at a time of day (hours) and in a weather
+  (`clear`, `cloudy`, `rain`, `fog`)
 - `?debug` — exposes `paderCity` (game, player, vehicles, traffic, pedestrians, physics) in the
   browser console
 
@@ -85,6 +90,7 @@ src/
   vehicles/  car physics
   ai/        road graph, route following, traffic and pedestrians
   ui/        HUD, menus, overlays
+  audio/     synthesised sound
   debug/     developer tools (free-fly camera)
 public/assets/map/  generated map data (see "The map")
 tools/map/          map data pipeline
@@ -176,18 +182,39 @@ to its lane and corners are rounded with curves, planned ~40 m ahead.
   coming at them, and block the player on foot.
 - Agents are spawned out of sight and recycled as the player moves.
 
+## Day, night and weather
+
+- **Clock**: a day lasts 24 real minutes. The sun follows its real path over Paderborn
+  (51.7° N) in late spring, so it rises in the east-north-east, stands about 50° high at
+  1:25 pm and sets in the west-north-west; a moon light and stars take over at night.
+- **Weather**: clear, cloudy, rain and fog blend into each other over ~25 s and change by
+  themselves every 6–12 minutes. Each sets the sky haze, an overcast cloud layer, sunlight,
+  fog distance and how wet the streets get. Rain is drawn as GPU-animated streaks around
+  the camera; wet roads, pavements and roofs turn darker and reflect the sky, and dry
+  again slowly after the rain.
+- **Night lighting**: a random share of windows lights up (different per window), about
+  2,400 street lamps along real streets switch on at dusk with pools of light on the
+  ground, the six nearest lamps cast real light, cars' head- and tail-lights brighten and
+  the car you drive gets a headlight beam.
+- **Sound** (`AudioSystem`): everything is synthesised with the Web Audio API — a city
+  rumble, birds on dry days, rain (muffled inside a car), an engine whose pitch follows a
+  five-speed automatic gearbox, and tyre squeal when the car slides.
+- The sky is re-rendered into the environment map whenever it changes noticeably, so
+  reflections and ambient light always match the sky.
+
 ## Roadmap
 
-| Stage | Branch                | Goal                                                      | Status  |
-| ----- | --------------------- | --------------------------------------------------------- | ------- |
-| 0     | `stage-0/setup`       | Project setup, engine core, test world, CI, Vercel config | ✅ Done |
-| 1     | `stage-1/world`       | Real Paderborn terrain, buildings and roads               | ✅ Done |
-| 2     | `stage-2/player`      | Third-person character with animations and follow camera  | ✅ Done |
-| 3     | `stage-3/vehicles`    | Drivable car, entering/exiting, driving physics           | ✅ Done |
-| 4     | `stage-4/traffic-npc` | Traffic on the real road network, pedestrians             | ✅ Done |
-| 5     | `stage-5/atmosphere`  | Day/night cycle, weather, city sounds, landmark detail    | Planned |
-| 6     | `stage-6/gameplay`    | HUD, minimap, missions                                    | Planned |
-| 7     | `stage-7/polish`      | Performance, menus, save/load                             | Planned |
+| Stage | Branch                 | Goal                                                      | Status  |
+| ----- | ---------------------- | --------------------------------------------------------- | ------- |
+| 0     | `stage-0/setup`        | Project setup, engine core, test world, CI, Vercel config | ✅ Done |
+| 1     | `stage-1/world`        | Real Paderborn terrain, buildings and roads               | ✅ Done |
+| 2     | `stage-2/player`       | Third-person character with animations and follow camera  | ✅ Done |
+| 3     | `stage-3/vehicles`     | Drivable car, entering/exiting, driving physics           | ✅ Done |
+| 4     | `stage-4/traffic-npc`  | Traffic on the real road network, pedestrians             | ✅ Done |
+| 5a    | `stage-5a/day-weather` | Day/night cycle, weather, night lighting, sound           | ✅ Done |
+| 5b    | `stage-5b/details`     | Trees, road markings, landmark detail                     | Planned |
+| 6     | `stage-6/gameplay`     | HUD, minimap, missions                                    | Planned |
+| 7     | `stage-7/polish`       | Performance, menus, save/load                             | Planned |
 
 Each stage is developed on its own branch and merged into `main` when complete.
 
