@@ -49,6 +49,7 @@ export class Menu {
   private readonly status: HTMLParagraphElement;
   private readonly abandon: HTMLButtonElement;
   private readonly progressPanel: HTMLDivElement;
+  private readonly dragNote: HTMLParagraphElement;
   private readonly unsubscribe: () => void;
   private ready = false;
   private started = false;
@@ -107,7 +108,7 @@ export class Menu {
     this.progressPanel = query('.progress') as HTMLDivElement;
 
     this.button.addEventListener('click', () => {
-      if (this.ready) input.requestPointerLock();
+      if (this.ready) input.capture();
     });
     this.abandon.addEventListener('click', () => {
       callbacks.onAbandonMission();
@@ -172,8 +173,20 @@ export class Menu {
       this.button.after(note);
     }
 
-    this.unsubscribe = input.onPointerLockChanged((locked) => {
+    // Shown once per start when the browser refuses pointer lock.
+    const dragNote = (this.dragNote = document.createElement('p'));
+    dragNote.className = 'drag-note';
+    dragNote.textContent =
+      'This browser does not allow mouse lock: hold a mouse button and drag to look around. Esc opens the menu.';
+    dragNote.hidden = true;
+    parent.appendChild(dragNote);
+    let dragNoteTimer = 0;
+
+    this.unsubscribe = input.onCaptureChanged((locked, mode) => {
       this.element.classList.toggle('hidden', locked);
+      window.clearTimeout(dragNoteTimer);
+      dragNote.hidden = mode !== 'drag';
+      if (mode === 'drag') dragNoteTimer = window.setTimeout(() => (dragNote.hidden = true), 7000);
       if (locked) {
         this.started = true;
         callbacks.onPause(false);
@@ -201,6 +214,7 @@ export class Menu {
   dispose(): void {
     this.unsubscribe();
     this.element.remove();
+    this.dragNote.remove();
   }
 
   private renderProgress(): void {
