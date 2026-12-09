@@ -26,6 +26,10 @@ const log = (message: string): void => {
 };
 
 const out = PATHS.output;
+const previousManifest = await fs
+  .readFile(path.join(out, 'manifest.json'), 'utf8')
+  .then((text) => JSON.parse(text) as MapManifest)
+  .catch(() => undefined);
 await fs.rm(out, { recursive: true, force: true });
 await fs.mkdir(path.join(out, 'chunks'), { recursive: true });
 await fs.mkdir(path.join(out, 'ortho'), { recursive: true });
@@ -150,6 +154,14 @@ const manifest: MapManifest = {
   attribution: ATTRIBUTION,
   generatedAt: new Date().toISOString(),
 };
+// Keep the previous timestamp when nothing else changed, so rebuilding the
+// same data does not produce a new commit.
+if (previousManifest) {
+  const same =
+    JSON.stringify({ ...previousManifest, generatedAt: '' }) ===
+    JSON.stringify({ ...manifest, generatedAt: '' });
+  if (same) manifest.generatedAt = previousManifest.generatedAt;
+}
 await fs.writeFile(path.join(out, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
 // ---------------------------------------------------------------- summary
