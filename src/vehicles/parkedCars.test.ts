@@ -33,7 +33,7 @@ describe('findParkingSpots', () => {
 
   it('places cars on the right-hand side, facing along the street', () => {
     for (const spot of spots) {
-      expect(spot.east).toBeCloseTo(2); // half width 3 m minus 1 m, to the east of a northbound street
+      expect(spot.east).toBeCloseTo(3.3); // half width 3 m + 0.3 m (half on the pavement), east of a northbound street
       expect(spot.heading).toBeCloseTo(0); // facing north
     }
   });

@@ -18,8 +18,8 @@ const HALF_WIDTH: Record<string, number> = {
 
 /**
  * Pick kerbside parking spots on real streets near a point: cars stand on
- * the right-hand side of the road (driving on the right in Germany), aligned
- * with the street, at least `spacing` metres apart.
+ * the right-hand side of the road (driving on the right in Germany), half on
+ * the pavement and aligned with the street, at least `spacing` metres apart.
  */
 export function findParkingSpots(
   network: RoadNetwork,
@@ -42,10 +42,11 @@ export function findParkingSpots(
 
       const ue = de / length;
       const un = dn / length;
-      // Right-hand normal of the direction of travel.
+      // Right-hand normal of the direction of travel. Cars park half on the
+      // pavement, as is common in German side streets, leaving the lane free.
       const re = un;
       const rn = -ue;
-      const offset = half - 1.0;
+      const offset = half + 0.3;
       const east = (a[0] + b[0]) / 2 + re * offset;
       const north = (a[1] + b[1]) / 2 + rn * offset;
       const distance = Math.hypot(east - near.east, north - near.north);
