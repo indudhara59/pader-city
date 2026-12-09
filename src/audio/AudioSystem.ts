@@ -25,11 +25,13 @@ const GEARS = [9, 17, 25, 33, 45];
  * All sound is synthesised with the Web Audio API, so there are no audio
  * files to download or license: a low city rumble, birds by day, rain, and
  * for the driven car an engine whose pitch follows a simple gearbox, plus
- * tyre squeal when sliding. M mutes.
+ * tyre squeal when sliding. N mutes.
  */
 export class AudioSystem implements GameSystem {
   readonly name = 'audio';
   muted = false;
+  /** Master volume 0–1 (the "volume" setting). */
+  private volume = 0.8;
 
   private context: AudioContext | undefined;
   private master: GainNode | undefined;
@@ -59,7 +61,7 @@ export class AudioSystem implements GameSystem {
     this.context = ctx;
 
     this.master = ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.8;
+    this.master.gain.value = this.muted ? 0 : this.volume;
     this.master.connect(ctx.destination);
 
     // City rumble: brown noise, low-passed.
@@ -160,6 +162,23 @@ export class AudioSystem implements GameSystem {
     if (this.untilBird <= 0) {
       this.untilBird = 1.5 + this.random() * 4;
       if (state.daylight > 0.6 && state.rain < 0.1 && !state.driving) this.chirp(ctx);
+    }
+  }
+
+  setVolume(volume: number): void {
+    this.volume = Math.min(Math.max(volume, 0), 1);
+    this.applyVolume();
+  }
+
+  /** Pause or resume all sound (used by the pause menu). */
+  setSuspended(suspended: boolean): void {
+    if (!this.context) return;
+    void (suspended ? this.context.suspend() : this.context.resume());
+  }
+
+  private applyVolume(): void {
+    if (this.master && this.context) {
+      this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.context.currentTime, 0.05);
     }
   }
 

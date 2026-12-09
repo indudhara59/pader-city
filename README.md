@@ -6,11 +6,11 @@ Walk, drive and explore a recreation of the real city centre — the Dom, the Ra
 Westernstraße, the Pader springs, the Hauptbahnhof and the university campus — built
 from open geodata.
 
-> Status: **Stage 5b — details.** About 2.5 × 2 km of the city centre is
+> Status: **Stage 6 — gameplay.** About 2.5 × 2 km of the city centre is
 > in the game: real terrain, 9,000+ buildings, roads, pavements, squares and water. You
 > explore it on foot or by car, among AI traffic and pedestrians, through a full day and
 > night cycle with changing weather and synthesised sound, among 3,500 trees, street
-> furniture and landmarks in stone.
+> furniture and landmarks in stone — with missions, money, a minimap and a city map.
 
 ## Play locally
 
@@ -35,11 +35,14 @@ Open the printed URL (usually http://localhost:5173) and click to play.
 | F           | Get in / out of a car                                       |
 | T / Shift+T | Clock forward / back one hour                               |
 | Y           | Next weather (clear → cloudy → rain → fog)                  |
-| M           | Sound on / off                                              |
+| E           | Start a mission (in a coloured light beam)                  |
+| P           | Take a photo (photo hunt)                                   |
+| M           | City map                                                    |
+| N           | Sound on / off                                              |
 | Mouse wheel | Camera distance                                             |
 | F2          | Developer free camera; press again to drop the player there |
 | F3          | Toggle performance stats                                    |
-| Esc         | Pause                                                       |
+| Esc         | Pause menu (settings, controls, progress)                   |
 
 In a car: W accelerate, S brake / reverse, A / D steer, Space handbrake, R put the car
 back on its wheels. In the free camera, Space / C move up and down, Shift is faster and
@@ -90,7 +93,8 @@ src/
   player/    character controller
   vehicles/  car physics
   ai/        road graph, route following, traffic and pedestrians
-  ui/        HUD, menus, overlays
+  ui/        HUD, minimap, menus, overlays
+  game/      missions, markers, saved progress and settings
   audio/     synthesised sound
   debug/     developer tools (free-fly camera)
 public/assets/map/  generated map data (see "The map")
@@ -220,6 +224,27 @@ to its lane and corners are rounded with curves, planned ~40 m ahead.
   instanced, aligned with the nearest street and solid.
 - **Water** has gently moving ripples that reflect the sky.
 
+## Gameplay
+
+Coloured light beams mark where missions start; walk or drive into one and press **E**.
+
+| Mission             | Start         | Goal                                                                               |
+| ------------------- | ------------- | ---------------------------------------------------------------------------------- |
+| Food delivery       | Westernstraße | Deliver a hot order to a random address 0.5–1.1 km away, before the timer runs out |
+| Taxi!               | Hauptbahnhof  | Take the waiting taxi, pick up the passenger and drive them to the Dom             |
+| Late for the exam   | Rathaus       | Run to the university in 7 minutes — on foot only                                  |
+| Landmark photo hunt | Domplatz      | Photograph (P) the Dom, Rathaus, Paderquellgebiet and Hauptbahnhof                 |
+
+Rewards depend on the time left. Money, passed missions and best times are saved in the
+browser. A yellow beam and minimap marker always show the current target.
+
+- `MissionSystem` runs one mission at a time (start markers, objective panel, timer,
+  pass/fail banner, rewards); each mission is a small class in `game/missions.ts`.
+- `Minimap` renders the real road network once into a canvas; the minimap rotates with
+  the camera and zooms out while driving, and **M** opens the full city map with labels.
+- The pause menu (**Esc**) pauses the world and sound, and has settings (volume, mouse
+  sensitivity, graphics quality), controls and progress; settings are saved too.
+
 ## Roadmap
 
 | Stage | Branch                 | Goal                                                      | Status  |
@@ -231,7 +256,7 @@ to its lane and corners are rounded with curves, planned ~40 m ahead.
 | 4     | `stage-4/traffic-npc`  | Traffic on the real road network, pedestrians             | ✅ Done |
 | 5a    | `stage-5a/day-weather` | Day/night cycle, weather, night lighting, sound           | ✅ Done |
 | 5b    | `stage-5b/details`     | Trees, road markings, landmark detail                     | ✅ Done |
-| 6     | `stage-6/gameplay`     | HUD, minimap, missions                                    | Planned |
+| 6     | `stage-6/gameplay`     | HUD, minimap, missions                                    | ✅ Done |
 | 7     | `stage-7/polish`       | Performance, menus, save/load                             | Planned |
 
 Each stage is developed on its own branch and merged into `main` when complete.

@@ -24,6 +24,11 @@ export class DebugOverlay implements GameSystem {
     parent.appendChild(this.element);
   }
 
+  setVisible(visible: boolean): void {
+    this.visible = visible;
+    this.element.hidden = !visible;
+  }
+
   update(): void {
     if (this.input.wasPressed('F3')) {
       this.visible = !this.visible;
