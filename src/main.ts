@@ -12,7 +12,6 @@ import { setCarLightLevel } from './vehicles/CarModel';
 import { formatClock, WEATHER_KINDS, type WeatherKind } from './world/atmosphere';
 import { CityStreamer } from './world/CityStreamer';
 import { Environment } from './world/Environment';
-import { CityMeshStreamer } from './world/mesh/CityMeshStreamer';
 import { Rain } from './world/Rain';
 
 /** First view while loading: above the Domplatz. */
@@ -93,18 +92,12 @@ function bootstrap(): void {
     audio.start();
   });
 
-  // Photo-textured 3D mesh of the real city (Geobasis NRW), streamed live.
-  // Preview while it is being integrated: enable with ?citymesh.
-  let cityMesh: CityMeshStreamer | undefined;
-  const wantCityMesh = new URLSearchParams(window.location.search).has('citymesh');
-
   // Settings (saved in the browser) and the pause menu.
   let gameplay: Gameplay | undefined;
   const applySettings = (settings: Settings) => {
     game.input.sensitivity = settings.mouseSensitivity;
     audio.setVolume(settings.volume);
     game.setQuality(settings.quality, settings.glow);
-    cityMesh?.setQuality(settings.quality);
   };
   const settings = loadSettings();
   applySettings(settings);
@@ -141,7 +134,6 @@ function bootstrap(): void {
       if (input.wasPressed('KeyY')) environment.nextWeather();
       const { night, wetness } = environment.conditions;
       city.setConditions(night, wetness);
-      cityMesh?.setDaylight(environment.conditions.daylight);
       setCarLightLevel(night);
       gameplay?.streetLights?.setNight(night);
       gameplay?.vehicles.setNight(night);
@@ -167,22 +159,6 @@ function bootstrap(): void {
     attribution.textContent = manifest.attribution.join(' · ');
     environment.setGroundLevel(manifest.terrain.minHeight - 1);
 
-    if (wantCityMesh) {
-      const streamer = new CityMeshStreamer(game.scene, game.camera, manifest.origin);
-      streamer
-        .init()
-        .then(() => {
-          cityMesh = streamer;
-          streamer.setQuality(loadSettings().quality);
-          game.addSystem(streamer);
-          city.setVisualsVisible(false);
-        })
-        .catch((error: unknown) => {
-          console.warn('City mesh is not available; using the simple city model', error);
-          streamer.dispose();
-        });
-    }
-
     startOverlay.setStatus('Loading physics and characters…');
     const { startGameplay } = await gameplayModule;
     const started = await startGameplay({
@@ -197,7 +173,7 @@ function bootstrap(): void {
     });
     gameplay = started;
     status = () =>
-      `${started.status()}${cityMesh ? `\n${cityMesh.stats()}` : ''}\nresolution ${Math.round(game.pipeline.resolutionScale * 100)} %${game.pipeline.glowActive ? ' · glow' : ''}`;
+      `${started.status()}\nresolution ${Math.round(game.pipeline.resolutionScale * 100)} %${game.pipeline.glowActive ? ' · glow' : ''}`;
     soundState = started.sound;
 
     startOverlay.setStatus(manifest.name);
