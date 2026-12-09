@@ -31,7 +31,8 @@
       "j": -6,
       "mesh": "chunks/-5_-6.glb",
       "ortho": "ortho/-5_-6.jpg",
-      "buildings": 148
+      "buildings": 148,
+      "facades": "facades/-5_-6.json"
     },
     {
       "id": "-4_-6",
@@ -39,7 +40,8 @@
       "j": -6,
       "mesh": "chunks/-4_-6.glb",
       "ortho": "ortho/-4_-6.jpg",
-      "buildings": 175
+      "buildings": 175,
+      "facades": "facades/-4_-6.json"
     },
     {
       "id": "-3_-6",
@@ -47,7 +49,8 @@
       "j": -6,
       "mesh": "chunks/-3_-6.glb",
       "ortho": "ortho/-3_-6.jpg",
-      "buildings": 119
+      "buildings": 119,
+      "facades": "facades/-3_-6.json"
     },
     {
       "id": "-2_-6",
@@ -55,7 +58,8 @@
       "j": -6,
       "mesh": "chunks/-2_-6.glb",
       "ortho": "ortho/-2_-6.jpg",
-      "buildings": 165
+      "buildings": 165,
+      "facades": "facades/-2_-6.json"
     },
     {
       "id": "-1_-6",
@@ -63,7 +67,8 @@
       "j": -6,
       "mesh": "chunks/-1_-6.glb",
       "ortho": "ortho/-1_-6.jpg",
-      "buildings": 187
+      "buildings": 187,
+      "facades": "facades/-1_-6.json"
     },
     {
       "id": "0_-6",
@@ -71,7 +76,8 @@
       "j": -6,
       "mesh": "chunks/0_-6.glb",
       "ortho": "ortho/0_-6.jpg",
-      "buildings": 127
+      "buildings": 127,
+      "facades": "facades/0_-6.json"
     },
     {
       "id": "1_-6",
@@ -79,7 +85,8 @@
       "j": -6,
       "mesh": "chunks/1_-6.glb",
       "ortho": "ortho/1_-6.jpg",
-      "buildings": 145
+      "buildings": 145,
+      "facades": "facades/1_-6.json"
     },
     {
       "id": "2_-6",
@@ -87,7 +94,8 @@
       "j": -6,
       "mesh": "chunks/2_-6.glb",
       "ortho": "ortho/2_-6.jpg",
-      "buildings": 87
+      "buildings": 87,
+      "facades": "facades/2_-6.json"
     },
     {
       "id": "3_-6",
@@ -95,7 +103,8 @@
       "j": -6,
       "mesh": "chunks/3_-6.glb",
       "ortho": "ortho/3_-6.jpg",
-      "buildings": 20
+      "buildings": 20,
+      "facades": "facades/3_-6.json"
     },
     {
       "id": "4_-6",
@@ -103,7 +112,8 @@
       "j": -6,
       "mesh": "chunks/4_-6.glb",
       "ortho": "ortho/4_-6.jpg",
-      "buildings": 10
+      "buildings": 10,
+      "facades": "facades/4_-6.json"
     },
     {
       "id": "-5_-5",
@@ -111,7 +121,8 @@
       "j": -5,
       "mesh": "chunks/-5_-5.glb",
       "ortho": "ortho/-5_-5.jpg",
-      "buildings": 186
+      "buildings": 186,
+      "facades": "facades/-5_-5.json"
     },
     {
       "id": "-4_-5",
@@ -119,7 +130,8 @@
       "j": -5,
       "mesh": "chunks/-4_-5.glb",
       "ortho": "ortho/-4_-5.jpg",
-      "buildings": 117
+      "buildings": 117,
+      "facades": "facades/-4_-5.json"
     },
     {
       "id": "-3_-5",
@@ -127,7 +139,8 @@
       "j": -5,
       "mesh": "chunks/-3_-5.glb",
       "ortho": "ortho/-3_-5.jpg",
-      "buildings": 143
+      "buildings": 143,
+      "facades": "facades/-3_-5.json"
     },
     {
       "id": "-2_-5",
@@ -135,7 +148,8 @@
       "j": -5,
       "mesh": "chunks/-2_-5.glb",
       "ortho": "ortho/-2_-5.jpg",
-      "buildings": 172
+      "buildings": 172,
+      "facades": "facades/-2_-5.json"
     },
     {
       "id": "-1_-5",
@@ -143,7 +157,8 @@
       "j": -5,
       "mesh": "chunks/-1_-5.glb",
       "ortho": "ortho/-1_-5.jpg",
-      "buildings": 183
+      "buildings": 183,
+      "facades": "facades/-1_-5.json"
     },
     {
       "id": "0_-5",
@@ -151,7 +166,8 @@
       "j": -5,
       "mesh": "chunks/0_-5.glb",
       "ortho": "ortho/0_-5.jpg",
-      "buildings": 167
+      "buildings": 167,
+      "facades": "facades/0_-5.json"
     },
     {
       "id": "1_-5",
@@ -159,7 +175,8 @@
       "j": -5,
       "mesh": "chunks/1_-5.glb",
       "ortho": "ortho/1_-5.jpg",
-      "buildings": 134
+      "buildings": 134,
+      "facades": "facades/1_-5.json"
     },
     {
       "id": "2_-5",
@@ -167,7 +184,8 @@
       "j": -5,
       "mesh": "chunks/2_-5.glb",
       "ortho": "ortho/2_-5.jpg",
-      "buildings": 34
+      "buildings": 34,
+      "facades": "facades/2_-5.json"
     },
     {
       "id": "3_-5",
@@ -175,7 +193,8 @@
       "j": -5,
       "mesh": "chunks/3_-5.glb",
       "ortho": "ortho/3_-5.jpg",
-      "buildings": 56
+      "buildings": 56,
+      "facades": "facades/3_-5.json"
     },
     {
       "id": "4_-5",
@@ -183,7 +202,8 @@
       "j": -5,
       "mesh": "chunks/4_-5.glb",
       "ortho": "ortho/4_-5.jpg",
-      "buildings": 27
+      "buildings": 27,
+      "facades": "facades/4_-5.json"
     },
     {
       "id": "-5_-4",
@@ -191,7 +211,8 @@
       "j": -4,
       "mesh": "chunks/-5_-4.glb",
       "ortho": "ortho/-5_-4.jpg",
-      "buildings": 148
+      "buildings": 148,
+      "facades": "facades/-5_-4.json"
     },
     {
       "id": "-4_-4",
@@ -199,7 +220,8 @@
       "j": -4,
       "mesh": "chunks/-4_-4.glb",
       "ortho": "ortho/-4_-4.jpg",
-      "buildings": 164
+      "buildings": 164,
+      "facades": "facades/-4_-4.json"
     },
     {
       "id": "-3_-4",
@@ -207,7 +229,8 @@
       "j": -4,
       "mesh": "chunks/-3_-4.glb",
       "ortho": "ortho/-3_-4.jpg",
-      "buildings": 85
+      "buildings": 85,
+      "facades": "facades/-3_-4.json"
     },
     {
       "id": "-2_-4",
@@ -215,7 +238,8 @@
       "j": -4,
       "mesh": "chunks/-2_-4.glb",
       "ortho": "ortho/-2_-4.jpg",
-      "buildings": 158
+      "buildings": 158,
+      "facades": "facades/-2_-4.json"
     },
     {
       "id": "-1_-4",
@@ -223,7 +247,8 @@
       "j": -4,
       "mesh": "chunks/-1_-4.glb",
       "ortho": "ortho/-1_-4.jpg",
-      "buildings": 161
+      "buildings": 161,
+      "facades": "facades/-1_-4.json"
     },
     {
       "id": "0_-4",
@@ -231,7 +256,8 @@
       "j": -4,
       "mesh": "chunks/0_-4.glb",
       "ortho": "ortho/0_-4.jpg",
-      "buildings": 173
+      "buildings": 173,
+      "facades": "facades/0_-4.json"
     },
     {
       "id": "1_-4",
@@ -239,7 +265,8 @@
       "j": -4,
       "mesh": "chunks/1_-4.glb",
       "ortho": "ortho/1_-4.jpg",
-      "buildings": 86
+      "buildings": 86,
+      "facades": "facades/1_-4.json"
     },
     {
       "id": "2_-4",
@@ -247,7 +274,8 @@
       "j": -4,
       "mesh": "chunks/2_-4.glb",
       "ortho": "ortho/2_-4.jpg",
-      "buildings": 127
+      "buildings": 127,
+      "facades": "facades/2_-4.json"
     },
     {
       "id": "3_-4",
@@ -255,7 +283,8 @@
       "j": -4,
       "mesh": "chunks/3_-4.glb",
       "ortho": "ortho/3_-4.jpg",
-      "buildings": 121
+      "buildings": 121,
+      "facades": "facades/3_-4.json"
     },
     {
       "id": "4_-4",
@@ -263,7 +292,8 @@
       "j": -4,
       "mesh": "chunks/4_-4.glb",
       "ortho": "ortho/4_-4.jpg",
-      "buildings": 149
+      "buildings": 149,
+      "facades": "facades/4_-4.json"
     },
     {
       "id": "-5_-3",
@@ -271,7 +301,8 @@
       "j": -3,
       "mesh": "chunks/-5_-3.glb",
       "ortho": "ortho/-5_-3.jpg",
-      "buildings": 29
+      "buildings": 29,
+      "facades": "facades/-5_-3.json"
     },
     {
       "id": "-4_-3",
@@ -279,7 +310,8 @@
       "j": -3,
       "mesh": "chunks/-4_-3.glb",
       "ortho": "ortho/-4_-3.jpg",
-      "buildings": 64
+      "buildings": 64,
+      "facades": "facades/-4_-3.json"
     },
     {
       "id": "-3_-3",
@@ -287,7 +319,8 @@
       "j": -3,
       "mesh": "chunks/-3_-3.glb",
       "ortho": "ortho/-3_-3.jpg",
-      "buildings": 188
+      "buildings": 188,
+      "facades": "facades/-3_-3.json"
     },
     {
       "id": "-2_-3",
@@ -295,7 +328,8 @@
       "j": -3,
       "mesh": "chunks/-2_-3.glb",
       "ortho": "ortho/-2_-3.jpg",
-      "buildings": 174
+      "buildings": 174,
+      "facades": "facades/-2_-3.json"
     },
     {
       "id": "-1_-3",
@@ -303,7 +337,8 @@
       "j": -3,
       "mesh": "chunks/-1_-3.glb",
       "ortho": "ortho/-1_-3.jpg",
-      "buildings": 117
+      "buildings": 117,
+      "facades": "facades/-1_-3.json"
     },
     {
       "id": "0_-3",
@@ -311,7 +346,8 @@
       "j": -3,
       "mesh": "chunks/0_-3.glb",
       "ortho": "ortho/0_-3.jpg",
-      "buildings": 71
+      "buildings": 71,
+      "facades": "facades/0_-3.json"
     },
     {
       "id": "1_-3",
@@ -319,7 +355,8 @@
       "j": -3,
       "mesh": "chunks/1_-3.glb",
       "ortho": "ortho/1_-3.jpg",
-      "buildings": 94
+      "buildings": 94,
+      "facades": "facades/1_-3.json"
     },
     {
       "id": "2_-3",
@@ -327,7 +364,8 @@
       "j": -3,
       "mesh": "chunks/2_-3.glb",
       "ortho": "ortho/2_-3.jpg",
-      "buildings": 129
+      "buildings": 129,
+      "facades": "facades/2_-3.json"
     },
     {
       "id": "3_-3",
@@ -335,7 +373,8 @@
       "j": -3,
       "mesh": "chunks/3_-3.glb",
       "ortho": "ortho/3_-3.jpg",
-      "buildings": 126
+      "buildings": 126,
+      "facades": "facades/3_-3.json"
     },
     {
       "id": "4_-3",
@@ -343,7 +382,8 @@
       "j": -3,
       "mesh": "chunks/4_-3.glb",
       "ortho": "ortho/4_-3.jpg",
-      "buildings": 146
+      "buildings": 146,
+      "facades": "facades/4_-3.json"
     },
     {
       "id": "-5_-2",
@@ -351,7 +391,8 @@
       "j": -2,
       "mesh": "chunks/-5_-2.glb",
       "ortho": "ortho/-5_-2.jpg",
-      "buildings": 64
+      "buildings": 64,
+      "facades": "facades/-5_-2.json"
     },
     {
       "id": "-4_-2",
@@ -359,7 +400,8 @@
       "j": -2,
       "mesh": "chunks/-4_-2.glb",
       "ortho": "ortho/-4_-2.jpg",
-      "buildings": 121
+      "buildings": 121,
+      "facades": "facades/-4_-2.json"
     },
     {
       "id": "-3_-2",
@@ -367,7 +409,8 @@
       "j": -2,
       "mesh": "chunks/-3_-2.glb",
       "ortho": "ortho/-3_-2.jpg",
-      "buildings": 121
+      "buildings": 121,
+      "facades": "facades/-3_-2.json"
     },
     {
       "id": "-2_-2",
@@ -375,7 +418,8 @@
       "j": -2,
       "mesh": "chunks/-2_-2.glb",
       "ortho": "ortho/-2_-2.jpg",
-      "buildings": 137
+      "buildings": 137,
+      "facades": "facades/-2_-2.json"
     },
     {
       "id": "-1_-2",
@@ -383,7 +427,8 @@
       "j": -2,
       "mesh": "chunks/-1_-2.glb",
       "ortho": "ortho/-1_-2.jpg",
-      "buildings": 84
+      "buildings": 84,
+      "facades": "facades/-1_-2.json"
     },
     {
       "id": "0_-2",
@@ -391,7 +436,8 @@
       "j": -2,
       "mesh": "chunks/0_-2.glb",
       "ortho": "ortho/0_-2.jpg",
-      "buildings": 61
+      "buildings": 61,
+      "facades": "facades/0_-2.json"
     },
     {
       "id": "1_-2",
@@ -399,7 +445,8 @@
       "j": -2,
       "mesh": "chunks/1_-2.glb",
       "ortho": "ortho/1_-2.jpg",
-      "buildings": 35
+      "buildings": 35,
+      "facades": "facades/1_-2.json"
     },
     {
       "id": "2_-2",
@@ -407,7 +454,8 @@
       "j": -2,
       "mesh": "chunks/2_-2.glb",
       "ortho": "ortho/2_-2.jpg",
-      "buildings": 119
+      "buildings": 119,
+      "facades": "facades/2_-2.json"
     },
     {
       "id": "3_-2",
@@ -415,7 +463,8 @@
       "j": -2,
       "mesh": "chunks/3_-2.glb",
       "ortho": "ortho/3_-2.jpg",
-      "buildings": 159
+      "buildings": 159,
+      "facades": "facades/3_-2.json"
     },
     {
       "id": "4_-2",
@@ -423,7 +472,8 @@
       "j": -2,
       "mesh": "chunks/4_-2.glb",
       "ortho": "ortho/4_-2.jpg",
-      "buildings": 141
+      "buildings": 141,
+      "facades": "facades/4_-2.json"
     },
     {
       "id": "-5_-1",
@@ -431,7 +481,8 @@
       "j": -1,
       "mesh": "chunks/-5_-1.glb",
       "ortho": "ortho/-5_-1.jpg",
-      "buildings": 81
+      "buildings": 81,
+      "facades": "facades/-5_-1.json"
     },
     {
       "id": "-4_-1",
@@ -439,7 +490,8 @@
       "j": -1,
       "mesh": "chunks/-4_-1.glb",
       "ortho": "ortho/-4_-1.jpg",
-      "buildings": 198
+      "buildings": 198,
+      "facades": "facades/-4_-1.json"
     },
     {
       "id": "-3_-1",
@@ -447,7 +499,8 @@
       "j": -1,
       "mesh": "chunks/-3_-1.glb",
       "ortho": "ortho/-3_-1.jpg",
-      "buildings": 117
+      "buildings": 117,
+      "facades": "facades/-3_-1.json"
     },
     {
       "id": "-2_-1",
@@ -455,7 +508,8 @@
       "j": -1,
       "mesh": "chunks/-2_-1.glb",
       "ortho": "ortho/-2_-1.jpg",
-      "buildings": 123
+      "buildings": 123,
+      "facades": "facades/-2_-1.json"
     },
     {
       "id": "-1_-1",
@@ -463,7 +517,8 @@
       "j": -1,
       "mesh": "chunks/-1_-1.glb",
       "ortho": "ortho/-1_-1.jpg",
-      "buildings": 114
+      "buildings": 114,
+      "facades": "facades/-1_-1.json"
     },
     {
       "id": "0_-1",
@@ -471,7 +526,8 @@
       "j": -1,
       "mesh": "chunks/0_-1.glb",
       "ortho": "ortho/0_-1.jpg",
-      "buildings": 115
+      "buildings": 115,
+      "facades": "facades/0_-1.json"
     },
     {
       "id": "1_-1",
@@ -479,7 +535,8 @@
       "j": -1,
       "mesh": "chunks/1_-1.glb",
       "ortho": "ortho/1_-1.jpg",
-      "buildings": 87
+      "buildings": 87,
+      "facades": "facades/1_-1.json"
     },
     {
       "id": "2_-1",
@@ -487,7 +544,8 @@
       "j": -1,
       "mesh": "chunks/2_-1.glb",
       "ortho": "ortho/2_-1.jpg",
-      "buildings": 63
+      "buildings": 63,
+      "facades": "facades/2_-1.json"
     },
     {
       "id": "3_-1",
@@ -495,7 +553,8 @@
       "j": -1,
       "mesh": "chunks/3_-1.glb",
       "ortho": "ortho/3_-1.jpg",
-      "buildings": 13
+      "buildings": 13,
+      "facades": "facades/3_-1.json"
     },
     {
       "id": "4_-1",
@@ -503,7 +562,8 @@
       "j": -1,
       "mesh": "chunks/4_-1.glb",
       "ortho": "ortho/4_-1.jpg",
-      "buildings": 27
+      "buildings": 27,
+      "facades": "facades/4_-1.json"
     },
     {
       "id": "-5_0",
@@ -511,7 +571,8 @@
       "j": 0,
       "mesh": "chunks/-5_0.glb",
       "ortho": "ortho/-5_0.jpg",
-      "buildings": 65
+      "buildings": 65,
+      "facades": "facades/-5_0.json"
     },
     {
       "id": "-4_0",
@@ -519,7 +580,8 @@
       "j": 0,
       "mesh": "chunks/-4_0.glb",
       "ortho": "ortho/-4_0.jpg",
-      "buildings": 180
+      "buildings": 180,
+      "facades": "facades/-4_0.json"
     },
     {
       "id": "-3_0",
@@ -527,7 +589,8 @@
       "j": 0,
       "mesh": "chunks/-3_0.glb",
       "ortho": "ortho/-3_0.jpg",
-      "buildings": 132
+      "buildings": 132,
+      "facades": "facades/-3_0.json"
     },
     {
       "id": "-2_0",
@@ -535,7 +598,8 @@
       "j": 0,
       "mesh": "chunks/-2_0.glb",
       "ortho": "ortho/-2_0.jpg",
-      "buildings": 151
+      "buildings": 151,
+      "facades": "facades/-2_0.json"
     },
     {
       "id": "-1_0",
@@ -543,7 +607,8 @@
       "j": 0,
       "mesh": "chunks/-1_0.glb",
       "ortho": "ortho/-1_0.jpg",
-      "buildings": 84
+      "buildings": 84,
+      "facades": "facades/-1_0.json"
     },
     {
       "id": "0_0",
@@ -551,7 +616,8 @@
       "j": 0,
       "mesh": "chunks/0_0.glb",
       "ortho": "ortho/0_0.jpg",
-      "buildings": 65
+      "buildings": 65,
+      "facades": "facades/0_0.json"
     },
     {
       "id": "1_0",
@@ -559,7 +625,8 @@
       "j": 0,
       "mesh": "chunks/1_0.glb",
       "ortho": "ortho/1_0.jpg",
-      "buildings": 114
+      "buildings": 114,
+      "facades": "facades/1_0.json"
     },
     {
       "id": "2_0",
@@ -567,7 +634,8 @@
       "j": 0,
       "mesh": "chunks/2_0.glb",
       "ortho": "ortho/2_0.jpg",
-      "buildings": 44
+      "buildings": 44,
+      "facades": "facades/2_0.json"
     },
     {
       "id": "3_0",
@@ -575,7 +643,8 @@
       "j": 0,
       "mesh": "chunks/3_0.glb",
       "ortho": "ortho/3_0.jpg",
-      "buildings": 56
+      "buildings": 56,
+      "facades": "facades/3_0.json"
     },
     {
       "id": "4_0",
@@ -583,7 +652,8 @@
       "j": 0,
       "mesh": "chunks/4_0.glb",
       "ortho": "ortho/4_0.jpg",
-      "buildings": 76
+      "buildings": 76,
+      "facades": "facades/4_0.json"
     },
     {
       "id": "-5_1",
@@ -591,7 +661,8 @@
       "j": 1,
       "mesh": "chunks/-5_1.glb",
       "ortho": "ortho/-5_1.jpg",
-      "buildings": 82
+      "buildings": 82,
+      "facades": "facades/-5_1.json"
     },
     {
       "id": "-4_1",
@@ -599,7 +670,8 @@
       "j": 1,
       "mesh": "chunks/-4_1.glb",
       "ortho": "ortho/-4_1.jpg",
-      "buildings": 125
+      "buildings": 125,
+      "facades": "facades/-4_1.json"
     },
     {
       "id": "-3_1",
@@ -607,7 +679,8 @@
       "j": 1,
       "mesh": "chunks/-3_1.glb",
       "ortho": "ortho/-3_1.jpg",
-      "buildings": 115
+      "buildings": 115,
+      "facades": "facades/-3_1.json"
     },
     {
       "id": "-2_1",
@@ -615,7 +688,8 @@
       "j": 1,
       "mesh": "chunks/-2_1.glb",
       "ortho": "ortho/-2_1.jpg",
-      "buildings": 74
+      "buildings": 74,
+      "facades": "facades/-2_1.json"
     },
     {
       "id": "-1_1",
@@ -623,7 +697,8 @@
       "j": 1,
       "mesh": "chunks/-1_1.glb",
       "ortho": "ortho/-1_1.jpg",
-      "buildings": 80
+      "buildings": 80,
+      "facades": "facades/-1_1.json"
     },
     {
       "id": "0_1",
@@ -631,7 +706,8 @@
       "j": 1,
       "mesh": "chunks/0_1.glb",
       "ortho": "ortho/0_1.jpg",
-      "buildings": 172
+      "buildings": 172,
+      "facades": "facades/0_1.json"
     },
     {
       "id": "1_1",
@@ -639,7 +715,8 @@
       "j": 1,
       "mesh": "chunks/1_1.glb",
       "ortho": "ortho/1_1.jpg",
-      "buildings": 116
+      "buildings": 116,
+      "facades": "facades/1_1.json"
     },
     {
       "id": "2_1",
@@ -647,7 +724,8 @@
       "j": 1,
       "mesh": "chunks/2_1.glb",
       "ortho": "ortho/2_1.jpg",
-      "buildings": 99
+      "buildings": 99,
+      "facades": "facades/2_1.json"
     },
     {
       "id": "3_1",
@@ -655,7 +733,8 @@
       "j": 1,
       "mesh": "chunks/3_1.glb",
       "ortho": "ortho/3_1.jpg",
-      "buildings": 135
+      "buildings": 135,
+      "facades": "facades/3_1.json"
     },
     {
       "id": "4_1",
@@ -663,7 +742,8 @@
       "j": 1,
       "mesh": "chunks/4_1.glb",
       "ortho": "ortho/4_1.jpg",
-      "buildings": 160
+      "buildings": 160,
+      "facades": "facades/4_1.json"
     }
   ],
   "roads": "roads.json",
@@ -672,5 +752,5 @@
     "© OpenStreetMap contributors (ODbL)",
     "Geobasis NRW (Datenlizenz Deutschland – Zero – 2.0)"
   ],
-  "generatedAt": "2026-12-09T19:03:54.067Z"
+  "generatedAt": "2026-12-09T22:47:00.137Z"
 }

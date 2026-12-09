@@ -1,5 +1,5 @@
 import type { CityBuilding } from './citygml';
-import { hashString, hexToLinear, type ChunkGeometry } from './meshBuilder';
+import { hexToLinear, type ChunkGeometry } from './meshBuilder';
 import { triangulatePolygon3D, type Vec3 } from './triangulate';
 
 /** Texture repeat sizes in metres, matched by the game's procedural facade/roof textures. */
@@ -7,18 +7,13 @@ export const FACADE_BAY_WIDTH = 3.0;
 export const FACADE_FLOOR_HEIGHT = 3.2;
 export const ROOF_TILE_SIZE = 2.0;
 
-// Light plaster, sandstone and brick tones typical for Paderborn's centre.
-const FACADE_TINTS = [
-  0xf1ece2, 0xe9dfcc, 0xe3d3b4, 0xd6c3a2, 0xcdbfa8, 0xf3e7c8, 0xb9a48a, 0xa65f47, 0xb0a79c,
-];
-const PITCHED_ROOF_TINTS = [0x5e2f27, 0x763a2b, 0x3d3c3f, 0x4a3a33, 0x87492f, 0x51302a];
-const FLAT_ROOF_TINTS = [0x6f6c68, 0x5c5a57, 0x7a766f];
-// Landmarks (churches, the town hall): sandstone walls and slate roofs.
-const SANDSTONE_TINTS = [0xd9c59c, 0xcfb98f, 0xe2d2ad];
-const SLATE_TINTS = [0x50555d, 0x464b52];
-
-/** How a building is dressed: ordinary plaster and tiles, or a landmark in stone and slate. */
-export type BuildingStyle = 'normal' | 'landmark';
+/** How a building is dressed: ordinary walls and tiles, or a landmark in stone and slate, in its own colours. */
+export interface BuildingLook {
+  landmark: boolean;
+  /** sRGB 0xRRGGBB. */
+  wallColor: number;
+  roofColor: number;
+}
 
 export interface LocalTransform {
   easting: number;
@@ -48,23 +43,11 @@ export function addBuilding(
   target: ChunkGeometry,
   building: CityBuilding,
   origin: LocalTransform,
-  style: BuildingStyle = 'normal',
+  look: BuildingLook,
 ): void {
-  const hash = hashString(building.id);
-  const landmark = style === 'landmark';
-  const facade = hexToLinear(
-    landmark
-      ? (SANDSTONE_TINTS[hash % SANDSTONE_TINTS.length] as number)
-      : (FACADE_TINTS[hash % FACADE_TINTS.length] as number),
-  );
-  const pitched = hexToLinear(
-    landmark
-      ? (SLATE_TINTS[(hash >>> 8) % SLATE_TINTS.length] as number)
-      : (PITCHED_ROOF_TINTS[(hash >>> 8) % PITCHED_ROOF_TINTS.length] as number),
-  );
-  const flat = landmark
-    ? pitched
-    : hexToLinear(FLAT_ROOF_TINTS[(hash >>> 16) % FLAT_ROOF_TINTS.length] as number);
+  const landmark = look.landmark;
+  const facade = hexToLinear(look.wallColor);
+  const roofColour = hexToLinear(look.roofColor);
 
   let groundUp = Infinity;
   for (const polygon of building.polygons) {
@@ -95,11 +78,10 @@ export function addBuilding(
       indices = flipWinding(indices);
     }
 
-    const isFlatRoof = polygon.kind === 'roof' && normal[2] > 0.97;
     const part = target.part(
       polygon.kind === 'roof' ? (landmark ? 'slate' : 'roof') : landmark ? 'stone' : 'wall',
     );
-    const color = polygon.kind === 'wall' ? facade : isFlatRoof ? flat : pitched;
+    const color = polygon.kind === 'wall' ? facade : roofColour;
 
     // Horizontal tangent along the surface, and the in-plane "up" direction.
     let tangent: Vec3 = [-normal[1], normal[0], 0];
