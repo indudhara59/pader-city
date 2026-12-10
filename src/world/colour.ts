@@ -26,7 +26,7 @@ export function linearRgbToHex([r, g, b]: [number, number, number]): number {
  * again. So: restore some of the saturation the haze took away and remove the
  * brightness of the sunlight, keeping the hue the photo shows.
  */
-export function photoToAlbedo(hex: number, saturation = 1.45, exposure = 0.62): number {
+export function photoToAlbedo(hex: number, saturation = 1.25, exposure = 0.6): number {
   const [r, g, b] = hexToLinearRgb(hex);
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   const boost = (c: number) => Math.max(0, luminance + (c - luminance) * saturation) * exposure;

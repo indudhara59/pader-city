@@ -30,7 +30,7 @@ import {
 } from './lib/buildingAnalysis';
 import { addBuilding, buildingCentroid, roofOutlines } from './lib/buildings';
 import { parseCityGml, type CityBuilding } from './lib/citygml';
-import { measureColour, OrthoMosaic } from './lib/roofColour';
+import { applyGains, greyWorldGains, measureColour, OrthoMosaic } from './lib/roofColour';
 import { DemMosaic } from './lib/dem';
 import { insideArea, chunkOf } from './lib/geo';
 import { Heightfield } from './lib/heightfield';
@@ -169,6 +169,14 @@ const streets = new StreetIndex(osm.ways, osm.areas);
 const osmBuildings = new OsmBuildings(osm.areas, osm.points);
 const facadesByChunk = new Map<string, FacadeBuilding[]>();
 const styleCounts: Record<string, number> = {};
+// Measure all roofs first, so the photos' colour cast can be found and removed.
+const measured = entries.map((entry) =>
+  entry.chunkId
+    ? measureColour(roofOutlines(entry.building, origin), (e, n) => ortho.sample(e, n))
+    : undefined,
+);
+const gains = greyWorldGains(measured.filter((c): c is number => c !== undefined));
+log(`  aerial photo white balance gains: ${gains.map((g) => g.toFixed(3)).join(', ')}`);
 let measuredRoofs = 0;
 let streetWalls = 0;
 let coveredWalls = 0;
@@ -176,8 +184,8 @@ let shopBuildings = 0;
 let buildingCount = 0;
 entries.forEach((entry, owner) => {
   if (!entry.chunkId) return;
-  const outlines = roofOutlines(entry.building, origin);
-  const roofColour = measureColour(outlines, (e, n) => ortho.sample(e, n));
+  const raw = measured[owner];
+  const roofColour = raw === undefined ? undefined : applyGains(raw, gains);
   if (roofColour !== undefined) measuredRoofs++;
   const { facade, facadePolygons } = analyseBuilding({
     building: entry.building,

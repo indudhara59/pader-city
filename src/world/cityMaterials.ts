@@ -12,6 +12,7 @@ import {
 } from 'three';
 import { createRandom } from '../core/random';
 import type { ChunkMaterialName } from './mapFormat';
+import { normalCanvas } from './textures/normalMap';
 
 /**
  * Shared materials for all map chunks. Textures are generated procedurally
@@ -38,6 +39,10 @@ export class CityMaterials {
     };
 
     const facade = drawFacade();
+    const roofTiles = drawRoofTiles();
+    const sandstone = drawSandstone();
+    const slate = drawSlate();
+    const paving = drawPaving();
     // Shared with the window shader patch below; changed at runtime by setConditions.
     this.litFraction = { value: 0.45 };
     const overlay = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 };
@@ -57,7 +62,8 @@ export class CityMaterials {
       }),
       roof: new MeshStandardMaterial({
         name: 'roof',
-        map: track(drawRoofTiles()),
+        map: track(roofTiles),
+        normalMap: track(new CanvasTexture(normalCanvas(roofTiles.image, 3)), false),
         roughness: 0.75,
         metalness: 0,
         vertexColors: true,
@@ -74,7 +80,8 @@ export class CityMaterials {
       }),
       paving: new MeshStandardMaterial({
         name: 'paving',
-        map: track(drawPaving()),
+        map: track(paving),
+        normalMap: track(new CanvasTexture(normalCanvas(paving.image, 2)), false),
         roughness: 0.88,
         metalness: 0,
         ...overlay,
@@ -99,7 +106,8 @@ export class CityMaterials {
       }),
       stone: new MeshStandardMaterial({
         name: 'stone',
-        map: track(drawSandstone()),
+        map: track(sandstone),
+        normalMap: track(new CanvasTexture(normalCanvas(sandstone.image, 2)), false),
         roughness: 0.9,
         metalness: 0,
         vertexColors: true,
@@ -115,7 +123,8 @@ export class CityMaterials {
       }),
       slate: new MeshStandardMaterial({
         name: 'slate',
-        map: track(drawSlate()),
+        map: track(slate),
+        normalMap: track(new CanvasTexture(normalCanvas(slate.image, 2.5)), false),
         roughness: 0.55,
         metalness: 0.05,
         vertexColors: true,
@@ -124,6 +133,7 @@ export class CityMaterials {
     };
     // Landmark walls use larger bays (6 m) and storeys (9.6 m) than houses: one tall church window per tile.
     this.byName.stone.map?.repeat.set(3 / 6, 3.2 / 9.6);
+    this.byName.stone.normalMap?.repeat.set(3 / 6, 3.2 / 9.6);
 
     // Light only some windows: hash each window cell (one per bay and floor).
     this.byName.wall.onBeforeCompile = (shader) => {

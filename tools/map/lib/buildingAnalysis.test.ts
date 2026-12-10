@@ -16,7 +16,7 @@ import {
 import { photoToAlbedo } from '../../../src/world/colour';
 import type { CityBuilding } from './citygml';
 import type { OsmWay } from './osm';
-import { measureColour } from './roofColour';
+import { applyGains, greyWorldGains, measureColour } from './roofColour';
 
 const ORIGIN = { easting: 1000, northing: 2000, height: 100 };
 
@@ -303,5 +303,21 @@ describe('measureColour', () => {
         () => undefined,
       ),
     ).toBeUndefined();
+  });
+});
+
+describe('greyWorldGains', () => {
+  it('removes a blue-magenta cast from grey roofs and keeps red ones red', () => {
+    const tinted = Array.from({ length: 30 }, (_, k) => 0x6e6878 + (k % 3) * 0x020202); // grey with a cast
+    const gains = greyWorldGains([...tinted, 0x9a4a37]);
+    const corrected = applyGains(0x6e6878, gains);
+    const [r, g, b] = [(corrected >> 16) & 0xff, (corrected >> 8) & 0xff, corrected & 0xff];
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThanOrEqual(2);
+    const red = applyGains(0x9a4a37, gains);
+    expect((red >> 16) & 0xff).toBeGreaterThan(red & 0xff);
+  });
+
+  it('does nothing without enough grey samples', () => {
+    expect(greyWorldGains([0x9a4a37])).toEqual([1, 1, 1]);
   });
 });

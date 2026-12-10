@@ -244,7 +244,7 @@ export class CityStreamer implements GameSystem {
       // Aerial photos are brighter than sunlit materials; tone them down slightly.
       const groundMaterial = new MeshStandardMaterial({
         map: ortho,
-        color: 0xd6d6d6,
+        color: 0xc2c2c2,
         roughness: 0.95,
         metalness: 0,
       });
@@ -316,5 +316,5 @@ export class CityStreamer implements GameSystem {
 function applyGroundWetness(material: Material, wetness: number): void {
   if (!(material instanceof MeshStandardMaterial)) return;
   material.roughness = 0.95 - 0.22 * wetness;
-  material.color.setHex(0xd6d6d6).multiplyScalar(1 - 0.35 * wetness);
+  material.color.setHex(0xc2c2c2).multiplyScalar(1 - 0.35 * wetness);
 }

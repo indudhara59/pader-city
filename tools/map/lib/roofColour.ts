@@ -109,3 +109,37 @@ function nearEdge(p: Point, polygon: Point[], margin: number): boolean {
   }
   return false;
 }
+
+/**
+ * White balance for a set of measured colours (grey-world on the grey ones):
+ * roofs with little colour (slate, concrete, gravel) should come out neutral,
+ * so their average tint is the photos' colour cast. Returns per-channel gains
+ * in linear light that remove it while keeping brightness.
+ */
+export function greyWorldGains(colours: number[]): [number, number, number] {
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let count = 0;
+  for (const hex of colours) {
+    const c = [toLinear((hex >> 16) & 0xff), toLinear((hex >> 8) & 0xff), toLinear(hex & 0xff)] as const;
+    const max = Math.max(...c);
+    const min = Math.min(...c);
+    if (max < 0.02 || max > 0.8 || (max - min) / max > 0.35) continue;
+    r += c[0];
+    g += c[1];
+    b += c[2];
+    count++;
+  }
+  if (count < 20) return [1, 1, 1];
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return [luminance / r, luminance / g, luminance / b];
+}
+
+/** Apply linear per-channel gains to an sRGB colour. */
+export function applyGains(hex: number, [gr, gg, gb]: [number, number, number]): number {
+  const r = toSrgb(toLinear((hex >> 16) & 0xff) * gr);
+  const g = toSrgb(toLinear((hex >> 8) & 0xff) * gg);
+  const b = toSrgb(toLinear(hex & 0xff) * gb);
+  return (r << 16) | (g << 8) | b;
+}

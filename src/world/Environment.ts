@@ -59,7 +59,7 @@ const FOG_COLOURS: Record<WeatherKind, Color> = {
 };
 const NIGHT_FOG = new Color(0x0b111c);
 const SUN_LOW = new Color(0xff9a52);
-const SUN_HIGH = new Color(0xfff1dc);
+const SUN_HIGH = new Color(0xffe9cc);
 const MOON = new Color(0x9bb2ff);
 const DAY_SKY_LIGHT = new Color(0xcfe3ff);
 const DAY_GROUND_LIGHT = new Color(0x5a5040);
@@ -268,7 +268,7 @@ export class Environment implements GameSystem {
     setUniform(uniforms, 'mieDirectionalG', 0.8);
 
     const sunUp = smoothstep(-1, 12, sunPos.elevation);
-    this.sun.intensity = 3.2 * sunUp * weather.sun;
+    this.sun.intensity = 3.7 * sunUp * weather.sun;
     this.sun.color.copy(SUN_LOW).lerp(SUN_HIGH, smoothstep(0, 25, sunPos.elevation));
 
     const [mx, my, mz] = skyDirection(38, (sunPos.azimuth + 180) % 360);
@@ -276,7 +276,7 @@ export class Environment implements GameSystem {
     this.moon.intensity = 0.55 * night * (1 - weather.overcast * 0.6);
 
     // At night a dim blue sky light (moon and city glow) keeps streets readable.
-    this.hemi.intensity = 0.34 - 0.06 * day;
+    this.hemi.intensity = 0.34 - 0.12 * day;
     this.hemi.color.copy(NIGHT_SKY_LIGHT).lerp(DAY_SKY_LIGHT, day);
     this.hemi.groundColor.copy(NIGHT_GROUND_LIGHT).lerp(DAY_GROUND_LIGHT, day);
 
@@ -299,7 +299,7 @@ export class Environment implements GameSystem {
       .lerp(NIGHT_FOG, 1 - fogLight);
 
     this.renderer.toneMappingExposure = CONFIG.render.exposure + 0.35 * night;
-    this.scene.environmentIntensity = 0.4 * (0.12 + 0.88 * day) * (1 - 0.45 * weather.overcast);
+    this.scene.environmentIntensity = 0.33 * (0.12 + 0.88 * day) * (1 - 0.45 * weather.overcast);
 
     this.rebakeIfNeeded(sunPos.elevation, sunPos.azimuth, weather.overcast, dt);
   }
