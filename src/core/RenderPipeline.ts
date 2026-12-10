@@ -158,6 +158,11 @@ export class RenderPipeline {
         samples: 12,
       });
       ambientOcclusion.blendIntensity = 0.85;
+      // Occlusion is soft and low-frequency: computing it at half resolution costs a quarter.
+      const setFullSize = ambientOcclusion.setSize.bind(ambientOcclusion);
+      ambientOcclusion.setSize = (w: number, h: number) => {
+        setFullSize(Math.max(1, Math.ceil(w / 2)), Math.max(1, Math.ceil(h / 2)));
+      };
       composer.addPass(ambientOcclusion);
 
       // Only very bright, emissive things glow: lamps, lit windows, car lights.
