@@ -3,6 +3,7 @@ import {
   Color,
   FrontSide,
   MeshStandardMaterial,
+  NoColorSpace,
   RepeatWrapping,
   SRGBColorSpace,
   type Texture,
@@ -10,6 +11,7 @@ import {
 } from 'three';
 import { createRandom } from '../../core/random';
 import type { FacadeMaterial } from '../facadeFormat';
+import { normalCanvas } from '../textures/normalMap';
 
 /**
  * Materials for detailed facades. Surface textures are drawn procedurally at
@@ -25,33 +27,49 @@ export class FacadeMaterials {
 
   constructor(renderer: WebGLRenderer) {
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    const texture = (canvas: HTMLCanvasElement, metresX: number, metresY: number): Texture => {
+    const texture = (canvas: HTMLCanvasElement, metresX: number, metresY: number, colour = true): Texture => {
       const t = new CanvasTexture(canvas);
       t.wrapS = RepeatWrapping;
       t.wrapT = RepeatWrapping;
       t.repeat.set(1 / metresX, 1 / metresY);
       t.anisotropy = anisotropy;
-      t.colorSpace = SRGBColorSpace;
+      t.colorSpace = colour ? SRGBColorSpace : NoColorSpace;
       this.textures.push(t);
       return t;
     };
-    const wall = (name: FacadeMaterial, map: Texture, roughness: number, metalness = 0) =>
+    /** Wall material with surface relief derived from the pattern (joints are recessed). */
+    const wall = (
+      name: FacadeMaterial,
+      canvas: HTMLCanvasElement,
+      [metresX, metresY]: [number, number],
+      roughness: number,
+      relief: number,
+      options: { metalness?: number; invert?: boolean; reliefFrom?: HTMLCanvasElement } = {},
+    ) =>
       new MeshStandardMaterial({
         name: `facade-${name}`,
-        map,
+        map: texture(canvas, metresX, metresY),
+        normalMap: texture(
+          normalCanvas(options.reliefFrom ?? canvas, relief, options.invert),
+          metresX,
+          metresY,
+          false,
+        ),
         roughness,
-        metalness,
+        metalness: options.metalness ?? 0,
         vertexColors: true,
         side: FrontSide,
       });
 
     this.walls = {
-      plaster: wall('plaster', texture(drawPlaster(), 2, 2), 0.93),
-      brick: wall('brick', texture(drawBrick(), 1.0, 0.5), 0.9),
-      sandstone: wall('sandstone', texture(drawAshlar(), 1.2, 0.6), 0.86),
-      concrete: wall('concrete', texture(drawConcrete(), 3, 3), 0.82),
-      glass: wall('glass', texture(drawSpandrel(), 1.5, 1), 0.25, 0.4),
-      metal: wall('metal', texture(drawCladding(), 1, 1), 0.5, 0.55),
+      // Plaster relief comes from its fine grain only; the soft stains are colour, not shape.
+      plaster: wall('plaster', drawPlaster(), [2, 2], 0.93, 0.6, { reliefFrom: drawGrain() }),
+      // Mortar is drawn light but lies deeper than the bricks.
+      brick: wall('brick', drawBrick(), [1, 0.5], 0.9, 2.5, { invert: true }),
+      sandstone: wall('sandstone', drawAshlar(), [1.2, 0.6], 0.86, 2.2),
+      concrete: wall('concrete', drawConcrete(), [3, 3], 0.82, 1.5),
+      glass: wall('glass', drawSpandrel(), [1.5, 1], 0.25, 0.4, { metalness: 0.4 }),
+      metal: wall('metal', drawCladding(), [1, 1], 0.5, 4, { metalness: 0.55 }),
     };
 
     this.trim = new MeshStandardMaterial({ name: 'facade-trim', roughness: 0.78, metalness: 0 });
@@ -126,7 +144,8 @@ export class FacadeMaterials {
             // Lit at night: a share of windows by their seed; shops nearly always.
             float seed = vInfo.x;
             float share = kind == 1 ? 0.9 : kind == 2 ? 0.55 : kind == 3 ? 0.5 : 0.42;
-            paneLit = step(seed, share) * (0.55 + 0.9 * fract(seed * 13.7));
+            float strength = kind == 1 ? 0.55 : kind == 3 ? 0.6 : 0.8;
+            paneLit = step(seed, share) * strength * (0.5 + 0.7 * fract(seed * 13.7));
           }`,
         )
         .replace(
@@ -141,7 +160,7 @@ export class FacadeMaterials {
             int kind = int(vInfo.y + 0.5);
             vec3 warm = kind == 3 ? vec3(0.85, 0.92, 1.0) : kind == 2 ? vec3(1.0, 0.62, 0.3) : vec3(1.0, 0.72, 0.42);
             float gradient = 0.65 + 0.35 * (1.0 - clamp(vPane.y / max(vWindow.y, 0.1), 0.0, 1.0));
-            totalEmissiveRadiance = warm * paneLit * (1.0 - paneFrame) * uNight * gradient * 1.6;
+            totalEmissiveRadiance = warm * paneLit * (1.0 - paneFrame) * uNight * gradient;
           }`,
         );
     };
@@ -194,13 +213,27 @@ function drawPlaster(): HTMLCanvasElement {
   ctx.fillStyle = grey(236);
   ctx.fillRect(0, 0, 256, 256);
   const random = createRandom(31);
-  for (let k = 0; k < 40; k++) {
-    ctx.fillStyle = `rgba(0,0,0,${0.015 + random() * 0.02})`;
-    ctx.beginPath();
-    ctx.arc(random() * 256, random() * 256, 10 + random() * 40, 0, Math.PI * 2);
-    ctx.fill();
+  // Very faint, large stains: weathering without blotches.
+  for (let k = 0; k < 24; k++) {
+    const x = random() * 256;
+    const y = random() * 256;
+    const radius = 30 + random() * 60;
+    const stain = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    stain.addColorStop(0, `rgba(0,0,0,${0.012 + random() * 0.012})`);
+    stain.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = stain;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
   noise(ctx, 256, 256, 5000, 0.1, 32);
+  return element;
+}
+
+/** Fine render grain, used as plaster relief. */
+function drawGrain(): HTMLCanvasElement {
+  const [element, ctx] = canvas(256);
+  ctx.fillStyle = grey(128);
+  ctx.fillRect(0, 0, 256, 256);
+  noise(ctx, 256, 256, 9000, 0.35, 33);
   return element;
 }
 
